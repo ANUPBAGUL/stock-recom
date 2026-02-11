@@ -1,0 +1,18 @@
+2026-02-11 19:45:45,663 - INFO - 
+============================================================
+2026-02-11 19:45:45,664 - INFO - STARTING AUTONOMOUS IMPLEMENTATION
+2026-02-11 19:45:45,664 - INFO - Sprints 0 to 0
+2026-02-11 19:45:45,664 - INFO - ============================================================
+
+2026-02-11 19:45:45,664 - INFO - 
+============================================================
+2026-02-11 19:45:45,664 - INFO - EXECUTING SPRINT 0
+2026-02-11 19:45:45,665 - INFO - ============================================================
+
+2026-02-11 19:45:45,665 - INFO - Sprint 0 prompt loaded
+2026-02-11 19:45:45,665 - INFO - 
+PROMPT FOR AI:
+## Sprint 0: Database & Infrastructure\n\n```\nYou are implementing Sprint 0: Database & Infrastructure for a stock prediction system.\n\nCONTEXT:\n- This is a modular monolith architecture with PostgreSQL and Redis\n- All code must follow CODING_STANDARDS.md\n- Reference: DATABASE_SCHEMA.sql, ENVIRONMENT_SETUP.md\n- Duration: 1 week\n\nOBJECTIVES:\n1. Set up PostgreSQL database with proper connection pooling\n2. Create all database tables using Alembic migrations\n3. Set up Redis cache\n4. Configure Docker environment\n5. Set up CI/CD pipeline\n\nDELIVERABLES:\n1. PostgreSQL database running with:\n   - Connection pooling (min_size=5, max_size=20)\n   - User roles and permissions\n   - Backup strategy\n\n2. Database schema with 11 tables:\n   - prices_raw, filtered_moves, signals, market_regime\n   - predictions, signal_performance, signal_weights\n   - news_raw, failed_jobs, explainability_audit_trail, backtest_runs\n\n3. Alembic migrations:\n   - One migration per table\n   - Rollback capability\n   - Version tracking\n\n4. Docker setup:\n   - Dockerfile for application\n   - docker-compose.yml with PostgreSQL, Redis, Prometheus, Grafana\n   - Environment configuration\n\n5. CI/CD pipeline:\n   - GitHub Actions workflow\n   - Automated testing on push\n   - Linting checks (Ruff)\n   - Coverage reporting\n\nCRITICAL POINTS:\n- DO NOT hardcode database credentials\n- Use environment variables from .env\n- Implement connection pooling\n- Test connection before proceeding\n- Create migrations for each table\n- Test migration up and down\n- Verify all indexes created\n- Verify all constraints applied\n- Pin all Docker image versions\n- Set resource limits in docker-compose\n\nSUCCESS CRITERIA:\n- Database accessible and tested\n- All tables created with proper indexes\n- Migrations working correctly\n- Docker builds successfully\n- CI/CD pipeline running\n- Backup/restore tested\n\nREFERENCES:\n- DATABASE_SCHEMA.sql (complete schema)\n- ENVIRONMENT_SETUP.md (setup guide)\n- SPRINT_IMPLEMENTATION_GUARD_RAILS.md (critical points)\n- CODING_STANDARDS.md (code standards)\n\nSTART IMPLEMENTATION NOW.\n```\n\n---\n\n
+
+2026-02-11 19:45:45,690 - INFO - Please paste the prompt above into your AI code assistant
+2026-02-11 19:45:45,690 - INFO - Press ENTER when implementation is complete...

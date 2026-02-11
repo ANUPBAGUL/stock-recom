@@ -1,0 +1,397 @@
+# Default Configuration for Stock Prediction System
+# Override with environment-specific configs (development.yaml, production.yaml)
+
+# ============================================================================
+# DATABASE
+# ============================================================================
+database:
+  url: ${DATABASE_URL}
+  pool_size: 20
+  max_overflow: 40
+  pool_recycle: 3600
+  echo: false
+
+# ============================================================================
+# REDIS
+# ============================================================================
+redis:
+  url: ${REDIS_URL}
+  db: 0
+  decode_responses: true
+  socket_connect_timeout: 5
+  socket_timeout: 5
+
+# ============================================================================
+# LOGGING
+# ============================================================================
+logging:
+  level: ${LOG_LEVEL:INFO}
+  format: json
+  handlers:
+    - console
+    - file
+  file:
+    path: logs/app.log
+    max_bytes: 10485760
+    backup_count: 10
+
+# ============================================================================
+# DATA INGESTION SERVICE
+# ============================================================================
+ingestion:
+  sources:
+    alpha_vantage:
+      enabled: true
+      api_key: ${ALPHA_VANTAGE_API_KEY}
+      base_url: https://www.alphavantage.co/query
+      rate_limit:
+        calls: 5
+        period: 60
+      timeout: 10
+      retry_attempts: 3
+    
+    yahoo_finance:
+      enabled: true
+      rate_limit:
+        calls: 2000
+        period: 3600
+      timeout: 10
+    
+    polygon:
+      enabled: false
+      api_key: ${POLYGON_API_KEY}
+      base_url: https://api.polygon.io
+      rate_limit:
+        calls: 5
+        period: 60
+      timeout: 10
+    
+    news_api:
+      enabled: true
+      api_key: ${NEWS_API_KEY}
+      base_url: https://newsapi.org/v2
+      rate_limit:
+        calls: 100
+        period: 86400
+      timeout: 10
+    
+    finnhub:
+      enabled: false
+      api_key: ${FINNHUB_API_KEY}
+      base_url: https://finnhub.io/api/v1
+      rate_limit:
+        calls: 60
+        period: 60
+      timeout: 10
+
+  circuit_breaker:
+    failure_threshold: 5
+    timeout: 60
+    half_open_timeout: 30
+
+  scheduling:
+    price_interval_minutes: 5
+    news_interval_minutes: 15
+    health_check_interval_minutes: 1
+    market_open_hour: 14
+    market_close_hour: 21
+    market_hours_only: true
+
+  symbols:
+    - AAPL
+    - MSFT
+    - GOOGL
+    - AMZN
+    - TSLA
+
+  validation:
+    max_price: 1000000
+    min_price: 0.01
+    max_time_gap_hours: 1
+
+  freshness:
+    max_age_minutes: 30
+    alert_threshold_minutes: 60
+
+  retry:
+    max_attempts: 3
+    backoff_multiplier: 2
+    max_backoff_seconds: 60
+
+  batch:
+    size: 10
+    parallel_workers: 4
+
+# ============================================================================
+# NOISE FILTER SERVICE
+# ============================================================================
+noise_filter:
+  thresholds:
+    default_pct: 0.5
+    penny_stock_pct: 1.0
+    large_cap_pct: 0.3
+    min_threshold: 0.3
+    max_threshold: 2.0
+
+  volume:
+    min_ratio: 1.2
+    spike_threshold: 2.0
+    lookback_period: 20
+
+  trend:
+    sma_short: 5
+    sma_long: 20
+    sma_very_long: 50
+    min_trend_strength: 0.02
+
+  outlier:
+    z_score_threshold: 2.5
+    iqr_multiplier: 1.5
+    method: z_score
+
+  time_windows:
+    opening_minutes: 30
+    closing_minutes: 30
+    ignore_opening: true
+    ignore_closing: false
+
+  processing:
+    batch_size: 100
+    lookback_candles: 100
+    parallel_workers: 4
+    cache_ttl: 3600
+
+  confidence:
+    magnitude_weight: 0.30
+    volume_weight: 0.25
+    trend_weight: 0.25
+    outlier_weight: 0.20
+
+# ============================================================================
+# SIGNAL SERVICES
+# ============================================================================
+breakout:
+  lookback_candles: 100
+  min_touches: 2
+  level_tolerance: 0.01
+  strength_weights:
+    magnitude: 0.30
+    touches: 0.40
+    age: 0.30
+
+momentum:
+  rsi_period: 14
+  rsi_overbought: 70
+  rsi_oversold: 30
+  macd_fast: 12
+  macd_slow: 26
+  macd_signal: 9
+  adx_period: 14
+  adx_strong_threshold: 25
+  strength_weights:
+    rsi: 0.33
+    macd: 0.33
+    adx: 0.34
+
+volume_anomaly:
+  lookback_candles: 20
+  spike_threshold: 2.0
+  strength_weights:
+    ratio: 1.0
+
+signals:
+  min_strength: 0.3
+  max_signals_per_symbol: 10
+  signal_ttl_hours: 24
+
+# ============================================================================
+# MARKET REGIME SERVICE
+# ============================================================================
+market_regime:
+  trend:
+    sma_short: 20
+    sma_long: 50
+    lookback: 200
+
+  volatility:
+    atr_period: 14
+    high_threshold: 75
+
+  strength:
+    adx_period: 14
+    weak_threshold: 25
+    strong_threshold: 50
+
+  support_resistance:
+    lookback_candles: 100
+
+  confidence:
+    adx_weight: 0.40
+    sma_weight: 0.30
+    volatility_weight: 0.30
+
+  multipliers:
+    aligned_strong: 1.5
+    aligned_moderate: 1.2
+    neutral: 1.0
+    misaligned: 0.5
+
+  persistence:
+    update_frequency: daily
+    cache_ttl_hours: 24
+
+# ============================================================================
+# CONFIDENCE ENGINE
+# ============================================================================
+confidence_engine:
+  signal_weights:
+    breakout: 0.40
+    momentum: 0.35
+    volume_anomaly: 0.25
+
+  thresholds:
+    min_confidence: 0.30
+    buy_threshold: 0.65
+    sell_threshold: 0.65
+    hold_threshold: 0.40
+
+  orchestrator:
+    parallel_workers: 4
+    timeout_seconds: 30
+
+# ============================================================================
+# RISK MANAGEMENT SERVICE
+# ============================================================================
+risk_management:
+  no_trade_zones:
+    opening_minutes: 30
+    closing_minutes: 30
+    high_volatility_percentile: 95
+
+  stop_loss:
+    atr_multiplier: 2.0
+    percentage: 2.0
+
+  reward_risk:
+    min_ratio: 1.5
+
+  position_sizing:
+    risk_per_trade: 0.01
+    max_per_symbol: 0.05
+    max_total_exposure: 0.20
+
+  daily_limits:
+    stop_trading_loss: 0.02
+    alert_threshold: 0.01
+    hard_stop: 0.03
+
+# ============================================================================
+# PERFORMANCE TRACKING SERVICE
+# ============================================================================
+performance_tracking:
+  outcome_window_hours: 24
+  min_samples_for_metrics: 30
+  batch_job_hour: 17
+
+# ============================================================================
+# LEARNING ENGINE
+# ============================================================================
+learning_engine:
+  learning_rate: 0.1
+  regularization_lambda: 0.01
+  min_samples: 30
+  max_weight_change: 0.05
+  performance_degradation_threshold: 0.20
+  batch_job_hour: 17
+
+# ============================================================================
+# NEWS SENTIMENT SERVICE
+# ============================================================================
+news_sentiment:
+  sentiment_thresholds:
+    positive: 0.5
+    negative: -0.5
+  impact_scoring:
+    credibility_weight: 0.4
+    recency_weight: 0.3
+    relevance_weight: 0.3
+  signal_generation:
+    min_impact: 0.5
+
+# ============================================================================
+# AI ANALYZER SERVICE
+# ============================================================================
+ai_analyzer:
+  analysis_window_days: 30
+  anomaly_detection:
+    win_rate_min: 0.30
+    win_rate_max: 0.80
+    profit_factor_min: 0.50
+    max_drawdown_max: 0.30
+  batch_job_hour: 18
+
+# ============================================================================
+# EXPLAINABILITY SERVICE
+# ============================================================================
+explainability:
+  thresholds:
+    buy_threshold: 0.65
+    sell_threshold: 0.65
+    hold_zone: [0.35, 0.65]
+  confidence:
+    min_samples_for_confidence: 30
+  audit_trail:
+    retention_days: 365
+  weight_history:
+    retention_days: 90
+  cache:
+    explanations: true
+    ttl_seconds: 3600
+
+# ============================================================================
+# BACKTESTING SERVICE
+# ============================================================================
+backtesting:
+  data:
+    default_lookback_period: 100
+    min_data_quality: 0.95
+  backtest:
+    initial_capital: 100000.0
+    commission_per_trade: 10.0
+    slippage_per_trade: 0.001
+  validation:
+    min_win_rate: 0.30
+    min_profit_factor: 1.0
+    min_sharpe_ratio: 0.5
+    max_drawdown: 0.30
+  overfitting:
+    max_performance_degradation: 0.20
+    min_out_of_sample_trades: 50
+  report:
+    generate_charts: true
+    export_html: true
+    export_pdf: false
+
+# ============================================================================
+# API
+# ============================================================================
+api:
+  host: 0.0.0.0
+  port: 8000
+  workers: 4
+  reload: false
+  log_level: INFO
+
+# ============================================================================
+# METRICS
+# ============================================================================
+metrics:
+  enabled: true
+  port: 9090
+  path: /metrics
+
+# ============================================================================
+# ENVIRONMENT
+# ============================================================================
+environment: development
+debug: false
