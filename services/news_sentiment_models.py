@@ -1,8 +1,10 @@
 """News sentiment models."""
 
 from pydantic import BaseModel, Field
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from enum import Enum
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 class SentimentType(str, Enum):
@@ -29,7 +31,7 @@ class NewsItem(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     impact_score: float = Field(ge=0.0, le=1.0)
     
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(IST))
 
 
 class NewsSentiment(BaseModel):
@@ -50,7 +52,7 @@ class NewsSentiment(BaseModel):
     
     avg_impact: float = Field(ge=0.0, le=1.0)
     
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(IST))
 
 
 class NewsSignal(BaseModel):
@@ -63,8 +65,13 @@ class NewsSignal(BaseModel):
     
     news_count: int
     avg_sentiment: float
+    positive_count: int | None = None
+    negative_count: int | None = None
+    neutral_count: int | None = None
+    avg_impact: float | None = None
+    sentiment_trend: str | None = None
     
     reason: str
     
     detected_at: datetime
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(IST))

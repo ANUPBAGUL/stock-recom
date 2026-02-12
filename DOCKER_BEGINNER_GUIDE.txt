@@ -1,0 +1,202 @@
+DOCKER BEGINNER GUIDE - WINDOWS
+===============================
+
+WHAT IS DOCKER?
+===============
+
+Docker = A container (like a box) that holds:
+- PostgreSQL database
+- Redis cache
+- Prometheus monitoring
+- Grafana dashboards
+
+All in one place, isolated from your computer.
+
+STEP 1: INSTALL DOCKER DESKTOP
+==============================
+
+1. Go to: https://www.docker.com/products/docker-desktop
+2. Click "Download for Windows"
+3. Run the installer
+4. Follow the installation wizard
+5. Restart your computer when done
+
+STEP 2: VERIFY INSTALLATION
+===========================
+
+Open Command Prompt (cmd) and type:
+  docker --version
+
+You should see: Docker version 24.x.x (or similar)
+
+STEP 3: START DOCKER DESKTOP
+============================
+
+1. Open Start Menu
+2. Search for "Docker Desktop"
+3. Click to launch it
+4. Wait for it to fully start (check system tray)
+5. You'll see Docker icon in bottom right
+
+STEP 4: NAVIGATE TO PROJECT
+===========================
+
+Open Command Prompt and type:
+  cd d:\Projects\stock_recommendationssssss
+
+STEP 5: START CONTAINERS
+========================
+
+Type this command:
+  docker-compose up -d
+
+This will:
+- Download PostgreSQL image
+- Download Redis image
+- Download Prometheus image
+- Download Grafana image
+- Start all 4 containers
+
+Wait 1-2 minutes for everything to start.
+
+STEP 6: VERIFY CONTAINERS ARE RUNNING
+=====================================
+
+Type:
+  docker-compose ps
+
+You should see 4 containers listed as "Up":
+- postgres
+- redis
+- prometheus
+- grafana
+
+STEP 7: CREATE DATABASE TABLES
+==============================
+
+Type:
+  alembic upgrade head
+
+This creates all 11 database tables.
+
+STEP 8: START THE APPLICATION
+=============================
+
+Type:
+  python main.py
+
+You should see:
+- "✅ Indian market ingestion scheduler started"
+- "Uvicorn running on http://127.0.0.1:8000"
+
+STEP 9: VERIFY EVERYTHING WORKS
+===============================
+
+Open your browser and go to:
+  http://localhost:8000/dashboards/news_sentiment_indian_market_dashboard.html
+
+You should see the dashboard!
+
+USEFUL DOCKER COMMANDS
+======================
+
+Check container status:
+  docker-compose ps
+
+View logs:
+  docker-compose logs -f postgres
+
+Stop containers:
+  docker-compose down
+
+Restart containers:
+  docker-compose restart
+
+Access PostgreSQL directly:
+  docker exec -it stock_recommendationssssss-postgres-1 psql -U user -d stock_predictions
+
+TROUBLESHOOTING
+===============
+
+Problem: "Docker daemon is not running"
+Solution: Start Docker Desktop from Start Menu
+
+Problem: "Port 5432 already in use"
+Solution: 
+  docker-compose down
+  docker-compose up -d
+
+Problem: "Cannot connect to database"
+Solution:
+  docker-compose logs postgres
+  (Check for errors)
+
+Problem: "Alembic upgrade fails"
+Solution:
+  1. Make sure PostgreSQL container is running
+  2. Wait 30 seconds for database to be ready
+  3. Try again: alembic upgrade head
+
+WHAT EACH CONTAINER DOES
+=========================
+
+PostgreSQL (Port 5432):
+- Stores all data (news, signals, predictions)
+- Database name: stock_predictions
+- Username: user
+- Password: password
+
+Redis (Port 6379):
+- Caches frequently accessed data
+- Speeds up the system
+
+Prometheus (Port 9090):
+- Collects system metrics
+- Monitors performance
+
+Grafana (Port 3000):
+- Displays dashboards
+- Shows system health
+
+NEXT STEPS
+==========
+
+1. Install Docker Desktop
+2. Run: docker-compose up -d
+3. Run: alembic upgrade head
+4. Run: python main.py
+5. Open: http://localhost:8000/dashboards/news_sentiment_indian_market_dashboard.html
+
+That's it! You're done with Sprint 0! 🎉
+
+QUICK REFERENCE
+===============
+
+Start everything:
+  docker-compose up -d
+  alembic upgrade head
+  python main.py
+
+Stop everything:
+  docker-compose down
+
+Check status:
+  docker-compose ps
+
+View logs:
+  docker-compose logs -f
+
+Access database:
+  docker exec -it stock_recommendationssssss-postgres-1 psql -U user -d stock_predictions
+
+IMPORTANT NOTES
+===============
+
+- Docker Desktop must be running before you use docker commands
+- First time startup takes 2-3 minutes
+- Data persists even after stopping containers
+- Containers use ~2GB of disk space
+- You can run multiple projects with Docker
+
+Questions? Check Docker documentation:
+  https://docs.docker.com/

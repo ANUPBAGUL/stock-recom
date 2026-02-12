@@ -130,6 +130,40 @@ class NewsRaw(Base):
     idempotency_key = Column(String(255), unique=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
+class NewsSentiment(Base):
+    __tablename__ = "news_sentiment"
+    
+    id = Column(Integer, primary_key=True)
+    symbol = Column(String(10), nullable=False)
+    period_start = Column(DateTime, nullable=False)
+    period_end = Column(DateTime, nullable=False)
+    total_articles = Column(Integer, nullable=False)
+    positive_count = Column(Integer, nullable=False)
+    negative_count = Column(Integer, nullable=False)
+    neutral_count = Column(Integer, nullable=False)
+    avg_sentiment = Column(Float, nullable=False)
+    sentiment_trend = Column(String(20), nullable=False)
+    avg_impact = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class NewsSignal(Base):
+    __tablename__ = "news_signal"
+    
+    id = Column(Integer, primary_key=True)
+    symbol = Column(String(10), nullable=False)
+    direction = Column(String(10), nullable=False)
+    strength = Column(Float, nullable=False)
+    news_count = Column(Integer, nullable=False)
+    avg_sentiment = Column(Float, nullable=False)
+    positive_count = Column(Integer)
+    negative_count = Column(Integer)
+    neutral_count = Column(Integer)
+    avg_impact = Column(Float)
+    sentiment_trend = Column(String(20))
+    reason = Column(String(500))
+    detected_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 class FailedJob(Base):
     __tablename__ = "failed_jobs"
     

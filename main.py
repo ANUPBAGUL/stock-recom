@@ -2,20 +2,123 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 from common.logging import get_logger
 from common.config import config
 from common_retry import retry_with_backoff
 from prediction_pipeline import PredictionPipeline
 from metrics_routes import router as metrics_router, set_pipeline
+from news_routes import router as news_router
 import os
 from fastapi.responses import JSONResponse
+from apscheduler.schedulers.background import BackgroundScheduler
+from datetime import datetime, timedelta
+from common.market_hours import get_ist_now
+import yaml
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from models import Base
 
 logger = get_logger(__name__)
+
+# Global scheduler
+scheduler = None
+ingestion_service = None
+
+def load_news_config():
+    """Load news sentiment configuration from YAML."""
+    config_path = os.path.join(os.path.dirname(__file__), 'config', 'news_sentiment.yaml')
+    try:
+        with open(config_path, 'r') as f:
+            return yaml.safe_load(f)
+    except Exception as e:
+        logger.error(f"Failed to load news config: {e}")
+        return {}
+
+def start_indian_market_ingestion():
+    """Start Indian market data ingestion scheduler."""
+    global scheduler, ingestion_service
+    
+    try:
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+        
+        # Setup database
+        engine = create_engine(config.DATABASE_URL)
+        Session = sessionmaker(bind=engine)
+        db = Session()
+        
+        # Try to load services, but don't fail if they're not available
+        try:
+            from services.ingestion.service import IngestionService
+            from services.ingestion.config import IngestionConfig
+            from services.ingestion.news_service import NewsIngestionService
+            from services.news_sentiment_service import NewsSentimentService
+            
+            ingestion_config = IngestionConfig()
+            ingestion_service = IngestionService(ingestion_config, db)
+            news_config = load_news_config()
+            news_service = NewsIngestionService(news_config, db)
+            sentiment_service = NewsSentimentService(news_config, db)
+            
+            scheduler = BackgroundScheduler()
+            indian_stocks = ['RELIANCE', 'TCS', 'INFY', 'WIPRO', 'HDFC', 'ICICIBANK', 'SBIN', 'MARUTI', 'BAJAJFINSV', 'LT']
+            
+            def ingest_job():
+                now = get_ist_now()
+                if 9 <= now.hour < 16 and (now.hour != 15 or now.minute <= 30):
+                    try:
+                        ingestion_service.ingest_all_symbols(indian_stocks)
+                        logger.info("Indian market ingestion completed")
+                    except Exception as e:
+                        logger.error(f"Ingestion error: {e}")
+            
+            def news_ingest_job():
+                try:
+                    news_service.ingest_all_symbols(indian_stocks, days=7)
+                    logger.info("News ingestion completed")
+                except Exception as e:
+                    logger.error(f"News ingestion error: {e}")
+            
+            def signal_generation_job():
+                try:
+                    for symbol in indian_stocks:
+                        sentiment = sentiment_service.analyze_news(symbol)
+                        if sentiment:
+                            sentiment_service.generate_signal(symbol, sentiment)
+                    logger.info("Signal generation completed")
+                except Exception as e:
+                    logger.error(f"Signal generation error: {e}")
+            
+            scheduler.add_job(ingest_job, 'interval', minutes=5)
+            scheduler.add_job(news_ingest_job, 'interval', minutes=5)
+            scheduler.add_job(signal_generation_job, 'interval', minutes=5)
+            scheduler.start()
+            logger.info("[OK] Indian market ingestion scheduler started")
+        except ImportError as e:
+            logger.warning(f"Ingestion services not available: {e}")
+        
+    except Exception as e:
+        logger.error(f"Failed to start ingestion scheduler: {e}")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage app lifecycle."""
+    # Startup
+    engine = create_engine(config.DATABASE_URL)
+    Base.metadata.create_all(engine)
+    logger.info("Database tables created")
+    start_indian_market_ingestion()
+    yield
+    # Shutdown
+    if scheduler:
+        scheduler.shutdown()
 
 app = FastAPI(
     title="Stock Prediction System",
     description="Autonomous 24/7 stock prediction system for Indian stock market",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 app.add_middleware(
@@ -32,6 +135,9 @@ set_pipeline(pipeline)
 
 # Include metrics routes
 app.include_router(metrics_router)
+
+# Include news routes
+app.include_router(news_router)
 
 # Dashboards directory
 dashboards_dir = os.path.join(os.path.dirname(__file__), "dashboards")

@@ -34,12 +34,11 @@ class IngestionService(BaseService):
         self.repo = RawDataRepository(db)
         self.metrics_collector = get_metrics_collector()
         
-        # Initialize data sources
+        # Initialize data sources (Indian market optimized)
         self.price_sources = {
-            'nse': NSEAdapter(config.get('nse', {})),
-            'bse': BSEAdapter(config.get('bse', {})),
+            'nse': NSEAdapter({}),
+            'bse': BSEAdapter({}),
             'yahoo_finance': YahooFinanceAdapter(config.yahoo),
-            'alpha_vantage': AlphaVantageAdapter(config.alpha_vantage),
         }
         
         # Circuit breakers per source
@@ -53,7 +52,8 @@ class IngestionService(BaseService):
         
         # Rate limiters per source
         self.rate_limiters = {
-            'alpha_vantage': RateLimiter(calls=5, period=60),
+            'nse': RateLimiter(calls=100, period=60),
+            'bse': RateLimiter(calls=100, period=60),
             'yahoo_finance': RateLimiter(calls=2000, period=3600),
         }
     
@@ -95,7 +95,7 @@ class IngestionService(BaseService):
         if self._is_indian_stock(symbol):
             source_order = ['nse', 'bse', 'yahoo_finance']
         else:
-            source_order = ['yahoo_finance', 'alpha_vantage']
+            source_order = ['yahoo_finance']
         
         # Try sources in priority order
         for source_name in source_order:

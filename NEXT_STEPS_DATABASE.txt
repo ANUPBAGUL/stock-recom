@@ -1,0 +1,68 @@
+DATABASE SETUP - NEXT STEPS
+===========================
+
+STATUS: PostgreSQL not running
+
+ERROR: "connection to server at localhost port 5432 failed"
+
+This means Docker containers are not started.
+
+WHAT YOU NEED TO DO:
+====================
+
+1. START DOCKER DESKTOP
+   - Open Start Menu
+   - Search "Docker Desktop"
+   - Click to launch
+   - Wait for it to fully start (check system tray for Docker icon)
+
+2. START CONTAINERS
+   Open Command Prompt and run:
+   cd d:\Projects\stock_recommendationssssss
+   docker-compose up -d
+
+   Wait 1-2 minutes for containers to start.
+
+3. VERIFY CONTAINERS ARE RUNNING
+   docker-compose ps
+
+   You should see 4 containers as "Up":
+   - postgres
+   - redis
+   - prometheus
+   - grafana
+
+4. CREATE DATABASE TABLES
+   python create_tables.py
+
+   This will create all 11 tables.
+
+5. START APPLICATION
+   python main.py
+
+WHAT'S READY:
+=============
+
+✅ create_tables.py script created
+✅ All dependencies installed (alembic, psycopg2)
+✅ Database models defined (models.py)
+✅ Docker Compose configured (docker-compose.yml)
+✅ NewsAPI key configured
+✅ News ingestion ready
+
+WHAT'S NEEDED:
+==============
+
+❌ Docker Desktop running
+❌ PostgreSQL container started
+❌ Database tables created
+
+ONCE YOU START DOCKER:
+======================
+
+1. docker-compose up -d
+2. python create_tables.py
+3. python main.py
+4. Open: http://localhost:8000/dashboards/news_sentiment_indian_market_dashboard.html
+
+Sprint 0 will be complete! 🎉

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Signals Chart - Nifty 50</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h2 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card canvas {
+            cursor: pointer;
+        }
+        
+        .stocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stock-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+        }
+        
+        .stock-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+        
+        .stock-symbol {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .stock-action {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        
+        .stock-action.buy {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .stock-action.sell {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .stock-action.hold {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .stock-confidence {
+            font-size: 14px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #000;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .modal-action {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .modal-action.buy {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .modal-action.sell {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .modal-action.hold {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .modal-section {
+            margin-bottom: 25px;
+        }
+        
+        .modal-section h3 {
+            color: #333;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 8px;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+        
+        .confidence-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .signals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .signal-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .signal-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        
+        .signal-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .reason-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #666;
+        }
+        
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .breakdown-item:last-child {
+            border-bottom: none;
+        }
+        
+        .breakdown-label {
+            color: #666;
+        }
+        
+        .breakdown-value {
+            color: #333;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .stocks-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Stock Signals Chart</h1>
+            <p>Click on any stock to see detailed prediction information</p>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-card">
+                <h2>Confidence Levels</h2>
+                <canvas id="confidenceChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>Signal Strengths</h2>
+                <canvas id="signalsChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <h2>All Stocks - Click to View Details</h2>
+            <div class="stocks-grid" id="stocksGrid"></div>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title" id="modalSymbol"></div>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <div class="modal-action" id="modalAction"></div>
+                    <span class="close">&times;</span>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Confidence Level</h3>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="modalConfidenceFill"></div>
+                </div>
+                <div class="confidence-value" id="modalConfidenceValue"></div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Signal Strengths</h3>
+                <div class="signals-grid">
+                    <div class="signal-box">
+                        <div class="signal-label">Breakout</div>
+                        <div class="signal-value" id="modalBreakout"></div>
+                    </div>
+                    <div class="signal-box">
+                        <div class="signal-label">Momentum</div>
+                        <div class="signal-value" id="modalMomentum"></div>
+                    </div>
+                    <div class="signal-box">
+                        <div class="signal-label">Volume</div>
+                        <div class="signal-value" id="modalVolume"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Market Analysis</h3>
+                <div class="info-row">
+                    <span class="info-label">Market Regime:</span>
+                    <span class="info-value" id="modalRegime"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Regime Multiplier:</span>
+                    <span class="info-value" id="modalMultiplier"></span>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Prediction Reason</h3>
+                <div class="reason-box" id="modalReason"></div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Detailed Breakdown</h3>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Breakout Touches:</span>
+                    <span class="breakdown-value" id="breakoutTouches"></span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">RSI:</span>
+                    <span class="breakdown-value" id="rsiValue"></span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">MACD Signal:</span>
+                    <span class="breakdown-value" id="macdValue"></span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">ADX:</span>
+                    <span class="breakdown-value" id="adxValue"></span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Volume Spike:</span>
+                    <span class="breakdown-value" id="volumeSpike"></span>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Timestamp</h3>
+                <div class="info-row">
+                    <span class="info-label">Predicted At:</span>
+                    <span class="info-value" id="predictedAt"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const predictions = [
+            {
+                id: 1, symbol: "RELIANCE", action: "BUY", confidence: 0.78,
+                breakout_signal: 0.85, momentum_signal: 0.72, volume_signal: 0.68,
+                regime: "UPTREND", regime_multiplier: 1.2,
+                reason: "Strong breakout with volume confirmation and positive momentum",
+                signal_breakdown: { breakout: { touches: 3 }, momentum: { rsi: 68, macd_signal: "bullish", adx: 35 }, volume: { spike_ratio: 2.3 } },
+                predicted_at: "2024-01-15T14:30:00+05:30"
+            },
+            {
+                id: 2, symbol: "TCS", action: "HOLD", confidence: 0.52,
+                breakout_signal: 0.45, momentum_signal: 0.55, volume_signal: 0.50,
+                regime: "SIDEWAYS", regime_multiplier: 0.8,
+                reason: "Mixed signals in sideways market - waiting for clearer direction",
+                signal_breakdown: { breakout: { touches: 1 }, momentum: { rsi: 50, macd_signal: "neutral", adx: 20 }, volume: { spike_ratio: 1.1 } },
+                predicted_at: "2024-01-15T14:35:00+05:30"
+            },
+            {
+                id: 3, symbol: "INFY", action: "SELL", confidence: 0.72,
+                breakout_signal: 0.68, momentum_signal: 0.75, volume_signal: 0.70,
+                regime: "DOWNTREND", regime_multiplier: 1.1,
+                reason: "Breakdown with negative momentum and volume confirmation",
+                signal_breakdown: { breakout: { touches: 2 }, momentum: { rsi: 32, macd_signal: "bearish", adx: 38 }, volume: { spike_ratio: 2.1 } },
+                predicted_at: "2024-01-15T14:40:00+05:30"
+            },
+            {
+                id: 4, symbol: "WIPRO", action: "BUY", confidence: 0.65,
+                breakout_signal: 0.70, momentum_signal: 0.62, volume_signal: 0.60,
+                regime: "UPTREND", regime_multiplier: 1.15,
+                reason: "Moderate breakout with improving momentum signals",
+                signal_breakdown: { breakout: { touches: 2 }, momentum: { rsi: 62, macd_signal: "bullish", adx: 28 }, volume: { spike_ratio: 1.8 } },
+                predicted_at: "2024-01-15T14:45:00+05:30"
+            },
+            {
+                id: 5, symbol: "HDFC", action: "BUY", confidence: 0.81,
+                breakout_signal: 0.88, momentum_signal: 0.78, volume_signal: 0.75,
+                regime: "UPTREND", regime_multiplier: 1.25,
+                reason: "Strong uptrend with excellent volume confirmation",
+                signal_breakdown: { breakout: { touches: 4 }, momentum: { rsi: 72, macd_signal: "bullish", adx: 42 }, volume: { spike_ratio: 2.5 } },
+                predicted_at: "2024-01-15T14:50:00+05:30"
+            },
+            {
+                id: 6, symbol: "ICICIBANK", action: "HOLD", confidence: 0.48,
+                breakout_signal: 0.42, momentum_signal: 0.50, volume_signal: 0.48,
+                regime: "SIDEWAYS", regime_multiplier: 0.85,
+                reason: "Consolidation phase - insufficient momentum for clear direction",
+                signal_breakdown: { breakout: { touches: 1 }, momentum: { rsi: 48, macd_signal: "neutral", adx: 18 }, volume: { spike_ratio: 1.0 } },
+                predicted_at: "2024-01-15T14:55:00+05:30"
+            },
+            {
+                id: 7, symbol: "SBIN", action: "SELL", confidence: 0.68,
+                breakout_signal: 0.65, momentum_signal: 0.70, volume_signal: 0.68,
+                regime: "DOWNTREND", regime_multiplier: 1.05,
+                reason: "Bearish signals with volume support for downside",
+                signal_breakdown: { breakout: { touches: 2 }, momentum: { rsi: 35, macd_signal: "bearish", adx: 32 }, volume: { spike_ratio: 2.0 } },
+                predicted_at: "2024-01-15T15:00:00+05:30"
+            },
+            {
+                id: 8, symbol: "MARUTI", action: "BUY", confidence: 0.74,
+                breakout_signal: 0.80, momentum_signal: 0.70, volume_signal: 0.65,
+                regime: "UPTREND", regime_multiplier: 1.18,
+                reason: "Strong breakout with positive momentum divergence",
+                signal_breakdown: { breakout: { touches: 3 }, momentum: { rsi: 66, macd_signal: "bullish", adx: 36 }, volume: { spike_ratio: 2.2 } },
+                predicted_at: "2024-01-15T15:05:00+05:30"
+            },
+            {
+                id: 9, symbol: "BAJAJFINSV", action: "HOLD", confidence: 0.55,
+                breakout_signal: 0.50, momentum_signal: 0.58, volume_signal: 0.55,
+                regime: "SIDEWAYS", regime_multiplier: 0.90,
+                reason: "Neutral setup with balanced signals",
+                signal_breakdown: { breakout: { touches: 1 }, momentum: { rsi: 52, macd_signal: "neutral", adx: 22 }, volume: { spike_ratio: 1.2 } },
+                predicted_at: "2024-01-15T15:10:00+05:30"
+            },
+            {
+                id: 10, symbol: "LT", action: "BUY", confidence: 0.76,
+                breakout_signal: 0.82, momentum_signal: 0.74, volume_signal: 0.70,
+                regime: "UPTREND", regime_multiplier: 1.20,
+                reason: "Consistent uptrend with strong technical confirmation",
+                signal_breakdown: { breakout: { touches: 3 }, momentum: { rsi: 70, macd_signal: "bullish", adx: 40 }, volume: { spike_ratio: 2.4 } },
+                predicted_at: "2024-01-15T15:15:00+05:30"
+            }
+        ];
+        
+        const modal = document.getElementById('detailsModal');
+        const closeBtn = document.querySelector('.close');
+        
+        closeBtn.onclick = () => modal.style.display = 'none';
+        window.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+        
+        function showDetails(pred) {
+            document.getElementById('modalSymbol').textContent = pred.symbol;
+            document.getElementById('modalAction').textContent = pred.action;
+            document.getElementById('modalAction').className = `modal-action ${pred.action.toLowerCase()}`;
+            
+            const confPercent = (pred.confidence * 100).toFixed(1);
+            document.getElementById('modalConfidenceFill').style.width = confPercent + '%';
+            document.getElementById('modalConfidenceValue').textContent = confPercent + '%';
+            
+            document.getElementById('modalBreakout').textContent = (pred.breakout_signal * 100).toFixed(0) + '%';
+            document.getElementById('modalMomentum').textContent = (pred.momentum_signal * 100).toFixed(0) + '%';
+            document.getElementById('modalVolume').textContent = (pred.volume_signal * 100).toFixed(0) + '%';
+            
+            document.getElementById('modalRegime').textContent = pred.regime;
+            document.getElementById('modalMultiplier').textContent = pred.regime_multiplier.toFixed(2) + 'x';
+            document.getElementById('modalReason').textContent = pred.reason;
+            
+            document.getElementById('breakoutTouches').textContent = pred.signal_breakdown.breakout.touches;
+            document.getElementById('rsiValue').textContent = pred.signal_breakdown.momentum.rsi;
+            document.getElementById('macdValue').textContent = pred.signal_breakdown.momentum.macd_signal;
+            document.getElementById('adxValue').textContent = pred.signal_breakdown.momentum.adx;
+            document.getElementById('volumeSpike').textContent = pred.signal_breakdown.volume.spike_ratio.toFixed(1) + 'x';
+            
+            document.getElementById('predictedAt').textContent = new Date(pred.predicted_at).toLocaleString();
+            
+            modal.style.display = 'block';
+        }
+        
+        function renderStocks() {
+            const grid = document.getElementById('stocksGrid');
+            grid.innerHTML = predictions.map(p => `
+                <div class="stock-card" onclick="showDetails(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+                    <div class="stock-symbol">${p.symbol}</div>
+                    <div class="stock-action ${p.action.toLowerCase()}">${p.action}</div>
+                    <div class="stock-confidence">${(p.confidence * 100).toFixed(0)}%</div>
+                </div>
+            `).join('');
+        }
+        
+        function createCharts() {
+            const symbols = predictions.map(p => p.symbol);
+            const confidences = predictions.map(p => (p.confidence * 100).toFixed(1));
+            
+            new Chart(document.getElementById('confidenceChart'), {
+                type: 'bar',
+                data: {
+                    labels: symbols,
+                    datasets: [{
+                        label: 'Confidence %',
+                        data: confidences,
+                        backgroundColor: predictions.map(p => {
+                            if (p.action === 'BUY') return '#d4edda';
+                            if (p.action === 'SELL') return '#f8d7da';
+                            return '#fff3cd';
+                        }),
+                        borderColor: '#667eea',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
+            });
+            
+            new Chart(document.getElementById('signalsChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['Breakout', 'Momentum', 'Volume'],
+                    datasets: predictions.map((p, i) => ({
+                        label: p.symbol,
+                        data: [(p.breakout_signal * 100).toFixed(0), (p.momentum_signal * 100).toFixed(0), (p.volume_signal * 100).toFixed(0)],
+                        borderColor: `hsl(${i * 36}, 70%, 50%)`,
+                        backgroundColor: `hsla(${i * 36}, 70%, 50%, 0.1)`
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    scales: { r: { beginAtZero: true, max: 100 } }
+                }
+            });
+        }
+        
+        window.addEventListener('load', () => {
+            renderStocks();
+            createCharts();
+        });
+    </script>
+</body>
+</html>

@@ -1,84 +1,14 @@
 """News sentiment service."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from common.base_service import BaseService
 from services.news_sentiment_models import NewsItem, NewsSentiment, NewsSignal, SentimentType
 from services.news_sentiment_repository import NewsRepository
+from services.news_sentiment_extractors_sentiment import SentimentExtractor
+from services.news_sentiment_extractors_impact import ImpactScorer
+from services.news_sentiment_extractors_signal_generator import SignalGenerator
 
-
-class SentimentExtractor:
-    """Extracts sentiment from news articles."""
-    
-    def __init__(self, config: dict):
-        self.positive_keywords = config.get('positive_keywords', [
-            'surge', 'rally', 'gain', 'profit', 'beat', 'strong',
-            'bullish', 'upgrade', 'outperform', 'growth', 'success'
-        ])
-        self.negative_keywords = config.get('negative_keywords', [
-            'crash', 'plunge', 'loss', 'miss', 'weak', 'bearish',
-            'downgrade', 'underperform', 'decline', 'failure', 'risk'
-        ])
-    
-    def extract(self, article: dict) -> dict:
-        """Extract sentiment from article."""
-        text = (article.get('title', '') + ' ' + article.get('description', '')).lower()
-        
-        positive_count = sum(1 for kw in self.positive_keywords if kw in text)
-        negative_count = sum(1 for kw in self.negative_keywords if kw in text)
-        
-        if positive_count > negative_count:
-            sentiment_type = SentimentType.POSITIVE
-            score = min(positive_count / 5, 1.0)
-        elif negative_count > positive_count:
-            sentiment_type = SentimentType.NEGATIVE
-            score = -min(negative_count / 5, 1.0)
-        else:
-            sentiment_type = SentimentType.NEUTRAL
-            score = 0.0
-        
-        total_keywords = positive_count + negative_count
-        confidence = min(total_keywords / 3, 1.0)
-        
-        return {
-            'type': sentiment_type,
-            'score': score,
-            'confidence': confidence
-        }
-
-
-class ImpactScorer:
-    """Scores impact of news on stock."""
-    
-    def __init__(self, config: dict):
-        self.credible_sources = config.get('credible_sources', [
-            'reuters', 'bloomberg', 'cnbc', 'wsj', 'ft'
-        ])
-    
-    def score(self, article: dict, sentiment: dict) -> float:
-        """Score impact of news article (0-1)."""
-        scores = []
-        
-        # Sentiment strength (0-0.4)
-        sentiment_strength = abs(sentiment['score']) * 0.4
-        scores.append(sentiment_strength)
-        
-        # Source credibility (0-0.3)
-        source = article.get('source', '').lower()
-        source_score = 0.3 if any(s in source for s in self.credible_sources) else 0.1
-        scores.append(source_score)
-        
-        # Recency (0-0.2)
-        age_hours = (datetime.utcnow() - article['published_at']).total_seconds() / 3600
-        recency_score = max(0.2 - (age_hours / 24 * 0.2), 0)
-        scores.append(recency_score)
-        
-        # Relevance (0-0.1)
-        text = (article.get('title', '') + article.get('description', '')).lower()
-        symbol = article.get('symbol', '').lower()
-        relevance_score = 0.1 if symbol in text else 0.05
-        scores.append(relevance_score)
-        
-        return min(sum(scores), 1.0)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 class NewsSentimentService(BaseService):
@@ -90,10 +20,21 @@ class NewsSentimentService(BaseService):
         
         self.sentiment_extractor = SentimentExtractor(config.get('sentiment_extraction', {}))
         self.impact_scorer = ImpactScorer(config.get('impact_scoring', {}))
+        self.signal_generator = SignalGenerator(config.get('signal_generation', {}))
         
         self.positive_threshold = config.get('signal_generation', {}).get('positive_threshold', 0.3)
         self.negative_threshold = config.get('signal_generation', {}).get('negative_threshold', -0.3)
         self.min_articles = config.get('signal_generation', {}).get('min_articles_for_signal', 3)
+    
+    def extract_sentiment(self, news_item: dict) -> dict:
+        """Extract sentiment from news item."""
+        return self.sentiment_extractor.extract(news_item)
+    
+    def calculate_impact(self, sentiment: dict, article: dict | None = None, credibility: float = 0.5) -> float:
+        """Calculate impact score from sentiment and article."""
+        if article:
+            return self.impact_scorer.score(article, sentiment)
+        return min(abs(sentiment['score']) * credibility, 1.0)
     
     def analyze_news(self, symbol: str, days: int = 7) -> NewsSentiment | None:
         """Analyze news sentiment for symbol."""
@@ -109,21 +50,31 @@ class NewsSentimentService(BaseService):
             # Extract sentiment
             sentiments = []
             for item in news_items:
-                sentiment = self.sentiment_extractor.extract(item)
-                sentiments.append(sentiment)
+                try:
+                    sentiment = self.sentiment_extractor.extract(item)
+                    sentiments.append(sentiment)
+                except Exception as e:
+                    self.logger.error(f"Sentiment extraction failed for {item.get('title', '')}: {e}")
+                    continue
+            
+            if not sentiments:
+                return None
             
             # Score impact
-            for i, item in enumerate(news_items):
-                impact = self.impact_scorer.score(item, sentiments[i])
-                news_items[i]['impact_score'] = impact
+            for i, item in enumerate(news_items[:len(sentiments)]):
+                try:
+                    impact = self.impact_scorer.score(item, sentiments[i])
+                    news_items[i]['impact_score'] = impact
+                except:
+                    news_items[i]['impact_score'] = 0.5
             
             # Aggregate metrics
-            positive = sum(1 for s in sentiments if s['type'] == SentimentType.POSITIVE)
-            negative = sum(1 for s in sentiments if s['type'] == SentimentType.NEGATIVE)
-            neutral = sum(1 for s in sentiments if s['type'] == SentimentType.NEUTRAL)
+            positive = sum(1 for s in sentiments if s.get('type') == SentimentType.POSITIVE or str(s.get('type')) == 'SentimentType.POSITIVE')
+            negative = sum(1 for s in sentiments if s.get('type') == SentimentType.NEGATIVE or str(s.get('type')) == 'SentimentType.NEGATIVE')
+            neutral = len(sentiments) - positive - negative
             
-            avg_sentiment = sum(s['score'] for s in sentiments) / len(sentiments)
-            avg_impact = sum(item['impact_score'] for item in news_items) / len(news_items)
+            avg_sentiment = sum(s.get('score', 0) for s in sentiments) / len(sentiments) if sentiments else 0
+            avg_impact = sum(item.get('impact_score', 0.5) for item in news_items) / len(news_items) if news_items else 0.5
             
             # Detect trend
             trend = self._detect_sentiment_trend(sentiments)
@@ -131,8 +82,8 @@ class NewsSentimentService(BaseService):
             # Create sentiment object
             sentiment_obj = NewsSentiment(
                 symbol=symbol,
-                period_start=datetime.utcnow() - timedelta(days=days),
-                period_end=datetime.utcnow(),
+                period_start=datetime.now(IST) - timedelta(days=days),
+                period_end=datetime.now(IST),
                 total_articles=len(news_items),
                 positive_count=positive,
                 negative_count=negative,
@@ -163,13 +114,14 @@ class NewsSentimentService(BaseService):
             self.metrics.increment("analyze_errors")
             return None
     
-    def generate_signal(self, symbol: str) -> NewsSignal | None:
+    def generate_signal(self, symbol: str, sentiment: NewsSentiment | None = None) -> NewsSignal | None:
         """Generate trading signal based on news sentiment."""
         try:
             self.metrics.increment("signal_attempts")
             
-            # Get latest sentiment
-            sentiment = self.repo.get_latest_sentiment(symbol)
+            # Get latest sentiment if not provided
+            if sentiment is None:
+                sentiment = self.repo.get_latest_sentiment(symbol)
             if not sentiment:
                 return None
             
@@ -188,15 +140,20 @@ class NewsSentimentService(BaseService):
             # Calculate strength
             strength = self._calculate_signal_strength(sentiment)
             
-            # Generate signal
+            # Generate signal with all fields
             signal = NewsSignal(
                 symbol=symbol,
                 direction=direction,
                 strength=strength,
                 news_count=sentiment.total_articles,
                 avg_sentiment=sentiment.avg_sentiment,
+                positive_count=sentiment.positive_count,
+                negative_count=sentiment.negative_count,
+                neutral_count=sentiment.neutral_count,
+                avg_impact=sentiment.avg_impact,
+                sentiment_trend=sentiment.sentiment_trend,
                 reason=self._generate_reason(sentiment),
-                detected_at=datetime.utcnow()
+                detected_at=datetime.now(IST)
             )
             
             # Persist
@@ -225,6 +182,9 @@ class NewsSentimentService(BaseService):
             return 'stable'
         
         mid = len(sentiments) // 2
+        if mid == 0:
+            return 'stable'
+        
         first_half_avg = sum(s['score'] for s in sentiments[:mid]) / mid
         second_half_avg = sum(s['score'] for s in sentiments[mid:]) / (len(sentiments) - mid)
         

@@ -1,7 +1,16 @@
 # News Sentiment Service Configuration
 
+news_api:
+  api_key: '0e49113941814a5e9dc803e29cc36d6c'
+  base_url: 'https://newsapi.org/v2'
+  timeout: 10
+
 sentiment_extraction:
-  method: 'rule_based'
+  method: 'ml'  # 'rule_based' or 'ml'
+  
+  ml_config:
+    model_name: 'distilbert-base-uncased-finetuned-sst-2-english'
+    device: -1  # -1 for CPU, 0+ for GPU
   
   positive_keywords:
     - surge

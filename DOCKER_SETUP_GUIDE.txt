@@ -1,0 +1,116 @@
+SPRINT 10 - DATABASE SETUP GUIDE
+================================
+
+STEP 1: START DOCKER DESKTOP
+============================
+
+On Windows:
+1. Open Docker Desktop application
+2. Wait for it to fully start (check system tray)
+3. Verify: docker ps (should work)
+
+STEP 2: START CONTAINERS
+========================
+
+Run in project directory:
+  cd d:\Projects\stock_recommendationssssss
+  docker-compose up -d
+
+This will start:
+- PostgreSQL 15 (port 5432)
+- Redis 7 (port 6379)
+- Prometheus (port 9090)
+- Grafana (port 3000)
+
+STEP 3: VERIFY CONTAINERS
+==========================
+
+Check status:
+  docker-compose ps
+
+Should show all 4 containers as "Up"
+
+STEP 4: RUN MIGRATIONS
+======================
+
+Create database tables:
+  alembic upgrade head
+
+This will create all 11 tables:
+- prices_raw
+- filtered_moves
+- signals
+- market_regime
+- predictions
+- signal_performance
+- signal_weights
+- news_raw
+- news_sentiment
+- news_signal
+- failed_jobs
+
+STEP 5: START APPLICATION
+==========================
+
+Run the system:
+  python main.py
+
+This will:
+- Connect to PostgreSQL
+- Start scheduler jobs
+- Begin news ingestion (every 30 min)
+- Begin signal generation (every 15 min)
+- Serve API on http://localhost:8000
+
+STEP 6: VERIFY SYSTEM
+=====================
+
+Check dashboard:
+  http://localhost:8000/dashboards/news_sentiment_indian_market_dashboard.html
+
+Check API:
+  http://localhost:8000/api/news/signals/latest
+
+DOCKER COMMANDS
+===============
+
+Start containers:
+  docker-compose up -d
+
+Stop containers:
+  docker-compose down
+
+View logs:
+  docker-compose logs -f postgres
+
+Access PostgreSQL:
+  docker exec -it stock_recommendationssssss-postgres-1 psql -U user -d stock_predictions
+
+TROUBLESHOOTING
+===============
+
+If Docker Desktop won't start:
+- Restart computer
+- Check Windows Subsystem for Linux (WSL) is enabled
+- Reinstall Docker Desktop
+
+If PostgreSQL won't connect:
+- Check port 5432 is not in use
+- Verify container is running: docker ps
+- Check logs: docker-compose logs postgres
+
+If migrations fail:
+- Ensure PostgreSQL is running
+- Check database exists: stock_predictions
+- Run: alembic upgrade head
+
+NEXT STEPS
+==========
+
+1. Start Docker Desktop
+2. Run: docker-compose up -d
+3. Run: alembic upgrade head
+4. Run: python main.py
+5. Monitor: http://localhost:8000/dashboards/news_sentiment_indian_market_dashboard.html
+
+Sprint 10 will then be complete with real news data flowing!

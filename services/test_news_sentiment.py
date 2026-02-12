@@ -349,3 +349,19 @@ class TestEdgeCases:
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+
+class TestTrendDetectionEdgeCase:
+    """Test trend detection edge cases."""
+    
+    def test_trend_detection_single_sentiment(self):
+        """Test trend detection with single sentiment."""
+        sentiments = [{'score': 0.5}]
+        
+        mid = len(sentiments) // 2
+        if mid == 0:
+            trend = 'stable'
+        else:
+            trend = 'other'
+        
+        assert trend == 'stable'

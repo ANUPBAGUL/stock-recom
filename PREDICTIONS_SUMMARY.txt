@@ -1,0 +1,304 @@
+================================================================================
+STOCK PREDICTION SYSTEM - PREDICTIONS SUMMARY
+================================================================================
+
+WHAT PREDICTIONS ARE AVAILABLE?
+================================
+
+The system generates predictions for 10 major Indian stocks:
+  1. RELIANCE - Reliance Industries
+  2. TCS - Tata Consultancy Services
+  3. INFY - Infosys
+  4. WIPRO - Wipro
+  5. HDFC - HDFC Bank
+  6. ICICIBANK - ICICI Bank
+  7. SBIN - State Bank of India
+  8. MARUTI - Maruti Suzuki
+  9. BAJAJFINSV - Bajaj Finserv
+  10. LT - Larsen & Toubro
+
+Each prediction includes:
+  - Action: BUY, SELL, or HOLD
+  - Confidence: 0.0 to 1.0 (higher = more confident)
+  - Signals: Breakout, Momentum, Volume strength
+  - Market Regime: UPTREND, DOWNTREND, or SIDEWAYS
+  - Reason: Explanation of the prediction
+
+================================================================================
+HOW TO ACCESS PREDICTIONS
+================================================================================
+
+OPTION 1: REST API (Easiest)
+----------------------------
+Start server:
+  python main.py
+
+Then query:
+  # Single prediction
+  curl http://localhost:8000/api/predictions/RELIANCE
+
+  # Multiple predictions
+  curl -X POST http://localhost:8000/api/predictions/batch \
+    -H "Content-Type: application/json" \
+    -d '{"symbols": ["RELIANCE", "TCS", "INFY"]}'
+
+  # Prediction metrics
+  curl http://localhost:8000/metrics/predictions
+
+  # Signal metrics
+  curl http://localhost:8000/metrics/signals
+
+  # Performance metrics
+  curl http://localhost:8000/metrics/performance
+
+
+OPTION 2: WEB DASHBOARDS (Visual)
+----------------------------------
+Open in browser:
+  http://localhost:8000/dashboards/dashboard_sprint14.html (Monitoring)
+  http://localhost:8000/dashboards/dashboard_sprint15.html (Analysis)
+
+Features:
+  - Real-time metrics display
+  - Clickable metrics for inspection
+  - Service health status
+  - Performance tracking
+
+
+OPTION 3: DATABASE QUERIES (Advanced)
+--------------------------------------
+Connect to database:
+  psql -U user -d stock_predictions -h localhost
+
+Query predictions:
+  -- All predictions
+  SELECT * FROM predictions ORDER BY created_at DESC LIMIT 20;
+
+  -- For specific symbol
+  SELECT * FROM predictions WHERE symbol = 'RELIANCE' LIMIT 10;
+
+  -- High confidence only
+  SELECT * FROM predictions WHERE confidence > 0.65 LIMIT 20;
+
+  -- Statistics
+  SELECT symbol, COUNT(*), AVG(confidence) FROM predictions GROUP BY symbol;
+
+
+OPTION 4: PYTHON SCRIPTS
+------------------------
+Using requests library:
+  import requests
+  r = requests.get('http://localhost:8000/api/predictions/RELIANCE')
+  pred = r.json()
+  print(f"{pred['symbol']}: {pred['action']} ({pred['confidence']:.0%})")
+
+Using SQLAlchemy:
+  from sqlalchemy import create_engine, desc
+  from sqlalchemy.orm import sessionmaker
+  from models import Prediction
+
+  engine = create_engine('postgresql://user:password@localhost:5432/stock_predictions')
+  Session = sessionmaker(bind=engine)
+  db = Session()
+
+  preds = db.query(Prediction).order_by(desc(Prediction.created_at)).limit(10).all()
+  for p in preds:
+    print(f"{p.symbol}: {p.action} ({p.confidence:.0%})")
+
+================================================================================
+SAMPLE PREDICTION
+================================================================================
+
+{
+  "symbol": "RELIANCE",
+  "action": "BUY",
+  "confidence": 0.78,
+  "timestamp": "2024-01-15T14:30:00+05:30",
+  "signals": {
+    "breakout": 0.85,
+    "momentum": 0.72,
+    "volume": 0.68
+  }
+}
+
+================================================================================
+DATABASE CONNECTION
+================================================================================
+
+Type: PostgreSQL
+Host: localhost
+Port: 5432
+Database: stock_predictions
+User: user
+Password: password
+
+================================================================================
+PREDICTION GENERATION
+================================================================================
+
+Frequency: Every 5 minutes
+Market Hours: 09:15 - 15:30 IST (Indian market hours)
+Data Sources: NSE -> BSE -> Yahoo Finance
+Stocks: 10 major Indian companies
+
+The system automatically:
+  1. Ingests price data every 5 minutes
+  2. Analyzes signals (breakout, momentum, volume)
+  3. Calculates confidence levels
+  4. Generates BUY/SELL/HOLD predictions
+  5. Stores results in database
+
+================================================================================
+AVAILABLE METRICS
+================================================================================
+
+Prediction Metrics:
+  - Total predictions generated
+  - Average confidence level
+  - Distribution by action (BUY/SELL/HOLD)
+  - Confidence percentiles
+
+Signal Metrics:
+  - Breakout signal strength
+  - Momentum signal strength
+  - Volume signal strength
+  - Signal weights and contributions
+
+Performance Metrics:
+  - Win rate
+  - Profit factor
+  - Average trade duration
+  - Risk-adjusted returns
+
+================================================================================
+API ENDPOINTS
+================================================================================
+
+GET /api/predictions/{symbol}
+  Get prediction for a specific stock symbol
+  Example: curl http://localhost:8000/api/predictions/RELIANCE
+
+POST /api/predictions/batch
+  Get predictions for multiple symbols
+  Body: {"symbols": ["RELIANCE", "TCS", "INFY"]}
+
+GET /metrics/predictions
+  Get aggregated prediction quality metrics
+
+GET /metrics/signals
+  Get signal analysis metrics
+
+GET /metrics/performance
+  Get performance tracking metrics
+
+GET /metrics/test/verify-metrics
+  Verify raw counter values (for debugging)
+
+================================================================================
+QUICK START (5 MINUTES)
+================================================================================
+
+1. Start the server:
+   python main.py
+
+2. In another terminal, query predictions:
+   curl http://localhost:8000/api/predictions/RELIANCE
+
+3. View dashboards:
+   Open http://localhost:8000/dashboards/dashboard_sprint14.html
+
+4. Click any metric to inspect details
+
+5. Use database queries for custom analysis:
+   psql -U user -d stock_predictions -h localhost
+   SELECT * FROM predictions LIMIT 10;
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+No predictions showing?
+  - Ensure server is running: python main.py
+  - Wait for scheduler to run (every 5 minutes)
+  - Check market hours (09:15-15:30 IST)
+  - Manually trigger: curl -X POST http://localhost:8000/metrics/test/simulate-activity
+
+Database connection error?
+  - Ensure PostgreSQL is running
+  - Check credentials in .env file
+  - Verify database exists
+  - Check firewall settings
+
+API not responding?
+  - Check server is running on port 8000
+  - Verify no port conflicts
+  - Check logs for errors
+  - Restart server if needed
+
+================================================================================
+DOCUMENTATION FILES CREATED
+================================================================================
+
+1. PREDICTIONS_GUIDE.py
+   - Interactive guide to accessing predictions
+   - Run: python PREDICTIONS_GUIDE.py
+
+2. PREDICTIONS_DATABASE_GUIDE.md
+   - Detailed database access guide
+   - SQL queries and examples
+
+3. CURRENT_PREDICTIONS_SUMMARY.md
+   - System overview and configuration
+   - Scheduler details
+
+4. DATABASE_PREDICTIONS_REFERENCE.md
+   - Complete database schema
+   - Sample data and queries
+   - Troubleshooting guide
+
+5. PREDICTIONS_QUICK_REFERENCE.md
+   - Quick reference card
+   - 3 ways to access predictions
+
+6. query_predictions_api.py
+   - Script to query via API
+
+7. query_predictions.py
+   - Script to query database directly
+
+================================================================================
+NEXT STEPS
+================================================================================
+
+1. Start the system:
+   python main.py
+
+2. Query predictions using any method above
+
+3. View dashboards:
+   http://localhost:8000/dashboards/dashboard_sprint14.html
+   http://localhost:8000/dashboards/dashboard_sprint15.html
+
+4. Click metrics to inspect details
+
+5. Use database queries for custom analysis
+
+6. Monitor performance via metrics endpoints
+
+================================================================================
+KEY FILES
+================================================================================
+
+main.py - Server entry point with scheduler
+prediction_pipeline.py - Prediction generation logic
+metrics_routes.py - API endpoints
+models.py - Database schema definitions
+services/system_metrics_collector.py - Metrics collection
+dashboards/dashboard_sprint14.html - Monitoring dashboard
+dashboards/dashboard_sprint15.html - Analysis dashboard
+dashboards/metrics_inspector.html - Metrics inspector popup
+
+================================================================================
+For more information, check the detailed guides or run:
+  python PREDICTIONS_GUIDE.py
+================================================================================
