@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metrics Inspector</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Courier New', monospace; background: #0f1419; color: #e0e0e0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #4caf50; padding-bottom: 10px; }
+        .header h1 { color: #4caf50; font-size: 24px; }
+        .close-btn { background: #f44336; color: white; border: none; padding: 8px 16px; cursor: pointer; border-radius: 4px; }
+        .close-btn:hover { background: #d32f2f; }
+        .metric-name { font-size: 18px; color: #4caf50; margin-bottom: 20px; font-weight: bold; }
+        .data-section { background: #1a1f2e; border: 1px solid #2a3f5f; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .section-title { color: #1e88e5; font-size: 14px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
+        .data-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a3f5f; font-size: 12px; }
+        .data-row:last-child { border-bottom: none; }
+        .data-label { color: #999; min-width: 200px; }
+        .data-value { color: #4caf50; font-weight: bold; text-align: right; flex: 1; }
+        .data-value.warning { color: #ff9800; }
+        .data-value.error { color: #f44336; }
+        .raw-data { background: #0f1419; border: 1px solid #2a3f5f; border-radius: 4px; padding: 10px; margin-top: 10px; font-size: 11px; max-height: 300px; overflow-y: auto; }
+        .calculation { background: #0f1419; border-left: 3px solid #4caf50; padding: 10px; margin-top: 10px; font-size: 11px; }
+        .calculation-title { color: #4caf50; font-weight: bold; margin-bottom: 5px; }
+        .calculation-formula { color: #999; margin-bottom: 5px; }
+        .calculation-result { color: #4caf50; font-weight: bold; }
+        .refresh-btn { background: #4caf50; color: white; border: none; padding: 8px 16px; cursor: pointer; border-radius: 4px; margin-bottom: 20px; }
+        .refresh-btn:hover { background: #45a049; }
+        .timestamp { color: #666; font-size: 11px; margin-top: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Metrics Inspector</h1>
+            <button class="close-btn" onclick="window.close()">Close</button>
+        </div>
+
+        <button class="refresh-btn" onclick="refreshMetrics()">🔄 Refresh Data</button>
+
+        <div class="metric-name" id="metricName">Loading...</div>
+
+        <div class="grid-2">
+            <div>
+                <div class="data-section">
+                    <div class="section-title">📈 Current Values</div>
+                    <div id="currentValues"></div>
+                </div>
+
+                <div class="data-section">
+                    <div class="section-title">🔢 Raw Counters</div>
+                    <div id="rawCounters"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="data-section">
+                    <div class="section-title">⚙️ Calculation Details</div>
+                    <div id="calculations"></div>
+                </div>
+
+                <div class="data-section">
+                    <div class="section-title">📊 Data Processing</div>
+                    <div id="dataProcessing"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <div class="section-title">📋 Raw API Response</div>
+            <div class="raw-data" id="rawData"></div>
+        </div>
+
+        <div class="timestamp" id="timestamp">Last updated: -</div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let metricType = new URLSearchParams(window.location.search).get('metric');
+        let serviceType = new URLSearchParams(window.location.search).get('service');
+
+        async function refreshMetrics() {
+            if (metricType === 'predictions') {
+                await showPredictionsMetrics();
+            } else if (metricType === 'signals') {
+                await showSignalsMetrics();
+            } else if (metricType === 'risk') {
+                await showRiskMetrics();
+            } else if (metricType === 'performance') {
+                await showPerformanceMetrics();
+            } else if (metricType === 'pipeline') {
+                await showPipelineMetrics();
+            } else if (metricType === 'learning') {
+                await showLearningMetrics();
+            } else if (metricType === 'health') {
+                await showHealthMetrics();
+            } else if (serviceType) {
+                await showServiceMetrics(serviceType);
+            }
+            updateTimestamp();
+        }
+
+        async function showPredictionsMetrics() {
+            document.getElementById('metricName').textContent = '📊 Predictions Metrics';
+            const [predictions, verify] = await Promise.all([
+                fetch(`${API_BASE}/metrics/predictions`).then(r => r.json()),
+                fetch(`${API_BASE}/metrics/test/verify-metrics`).then(r => r.json())
+            ]);
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Win Rate</span>
+                    <span class="data-value">${(predictions.win_rate * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Profit Factor</span>
+                    <span class="data-value">${predictions.profit_factor.toFixed(2)}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Predictions Generated</span>
+                    <span class="data-value">${predictions.predictions_generated}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Buy Signals</span>
+                    <span class="data-value">${predictions.buy_signals}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Sell Signals</span>
+                    <span class="data-value">${predictions.sell_signals}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Hold Signals</span>
+                    <span class="data-value">${predictions.hold_signals}</span>
+                </div>
+            `;
+
+            const rawCounters = `
+                <div class="data-row">
+                    <span class="data-label">Trades Executed</span>
+                    <span class="data-value">${verify.trades_executed}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Trades Winning</span>
+                    <span class="data-value">${verify.trades_winning}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Trades Losing</span>
+                    <span class="data-value">${verify.trades_losing}</span>
+                </div>
+            `;
+
+            const calculations = `
+                <div class="calculation">
+                    <div class="calculation-title">Win Rate Calculation</div>
+                    <div class="calculation-formula">win_rate = trades_winning / trades_executed</div>
+                    <div class="calculation-formula">${verify.trades_winning} / ${verify.trades_executed} = ${(verify.trades_winning / verify.trades_executed).toFixed(2)}</div>
+                    <div class="calculation-result">Result: ${(predictions.win_rate * 100).toFixed(0)}%</div>
+                </div>
+                <div class="calculation" style="margin-top: 10px;">
+                    <div class="calculation-title">Profit Factor Calculation</div>
+                    <div class="calculation-formula">profit_factor = (wins × 50) / (losses × 28)</div>
+                    <div class="calculation-formula">(${verify.trades_winning} × 50) / (${verify.trades_losing} × 28) = ${((verify.trades_winning * 50) / (verify.trades_losing * 28)).toFixed(2)}</div>
+                    <div class="calculation-result">Result: ${predictions.profit_factor.toFixed(2)}</div>
+                </div>
+            `;
+
+            const dataProcessing = `
+                <div class="data-row">
+                    <span class="data-label">Total Predictions</span>
+                    <span class="data-value">${verify.predictions_total}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Approval Rate</span>
+                    <span class="data-value">${(predictions.buy_signals + predictions.sell_signals + predictions.hold_signals) > 0 ? '100%' : 'N/A'}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Signal Distribution</span>
+                    <span class="data-value">Buy: ${predictions.buy_signals}, Sell: ${predictions.sell_signals}, Hold: ${predictions.hold_signals}</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawCounters').innerHTML = rawCounters;
+            document.getElementById('calculations').innerHTML = calculations;
+            document.getElementById('dataProcessing').innerHTML = dataProcessing;
+            document.getElementById('rawData').textContent = JSON.stringify(predictions, null, 2);
+        }
+
+        async function showSignalsMetrics() {
+            document.getElementById('metricName').textContent = '📡 Signals Metrics';
+            const [signals, verify] = await Promise.all([
+                fetch(`${API_BASE}/metrics/signals`).then(r => r.json()),
+                fetch(`${API_BASE}/metrics/test/verify-metrics`).then(r => r.json())
+            ]);
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Breakout Weight</span>
+                    <span class="data-value">${(signals.breakout.weight * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Momentum Weight</span>
+                    <span class="data-value">${(signals.momentum.weight * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Volume Weight</span>
+                    <span class="data-value">${(signals.volume.weight * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Total Signals</span>
+                    <span class="data-value">${signals.total_signals}</span>
+                </div>
+            `;
+
+            const rawCounters = `
+                <div class="data-row">
+                    <span class="data-label">Breakout Signals</span>
+                    <span class="data-value">${verify.signals_breakout}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Momentum Signals</span>
+                    <span class="data-value">${verify.signals_momentum}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Volume Signals</span>
+                    <span class="data-value">${verify.signals_volume}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Total Signals</span>
+                    <span class="data-value">${verify.signals_total}</span>
+                </div>
+            `;
+
+            const calculations = `
+                <div class="calculation">
+                    <div class="calculation-title">Breakout Weight</div>
+                    <div class="calculation-formula">weight = signals_breakout / total_signals</div>
+                    <div class="calculation-formula">${verify.signals_breakout} / ${verify.signals_total} = ${(verify.signals_breakout / verify.signals_total).toFixed(2)}</div>
+                    <div class="calculation-result">Result: ${(signals.breakout.weight * 100).toFixed(0)}%</div>
+                </div>
+                <div class="calculation" style="margin-top: 10px;">
+                    <div class="calculation-title">Momentum Weight</div>
+                    <div class="calculation-formula">weight = signals_momentum / total_signals</div>
+                    <div class="calculation-formula">${verify.signals_momentum} / ${verify.signals_total} = ${(verify.signals_momentum / verify.signals_total).toFixed(2)}</div>
+                    <div class="calculation-result">Result: ${(signals.momentum.weight * 100).toFixed(0)}%</div>
+                </div>
+                <div class="calculation" style="margin-top: 10px;">
+                    <div class="calculation-title">Volume Weight</div>
+                    <div class="calculation-formula">weight = signals_volume / total_signals</div>
+                    <div class="calculation-formula">${verify.signals_volume} / ${verify.signals_total} = ${(verify.signals_volume / verify.signals_total).toFixed(2)}</div>
+                    <div class="calculation-result">Result: ${(signals.volume.weight * 100).toFixed(0)}%</div>
+                </div>
+            `;
+
+            const dataProcessing = `
+                <div class="data-row">
+                    <span class="data-label">Breakout Count</span>
+                    <span class="data-value">${signals.breakout.count}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Momentum Count</span>
+                    <span class="data-value">${signals.momentum.count}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Volume Count</span>
+                    <span class="data-value">${signals.volume.count}</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawCounters').innerHTML = rawCounters;
+            document.getElementById('calculations').innerHTML = calculations;
+            document.getElementById('dataProcessing').innerHTML = dataProcessing;
+            document.getElementById('rawData').textContent = JSON.stringify(signals, null, 2);
+        }
+
+        async function showRiskMetrics() {
+            document.getElementById('metricName').textContent = '⚠️ Risk Metrics';
+            const risk = await fetch(`${API_BASE}/metrics/risk`).then(r => r.json());
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Daily Loss %</span>
+                    <span class="data-value ${risk.daily_loss_pct > 1.5 ? 'error' : risk.daily_loss_pct > 1.0 ? 'warning' : ''}">${risk.daily_loss_pct}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Daily Loss Limit</span>
+                    <span class="data-value">${risk.daily_loss_limit}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Approval Rate</span>
+                    <span class="data-value">${(risk.approval_rate * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Predictions Approved</span>
+                    <span class="data-value">${risk.predictions_approved}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Predictions Rejected</span>
+                    <span class="data-value">${risk.predictions_rejected}</span>
+                </div>
+            `;
+
+            const calculations = `
+                <div class="calculation">
+                    <div class="calculation-title">Approval Rate</div>
+                    <div class="calculation-formula">approval_rate = approved / (approved + rejected)</div>
+                    <div class="calculation-formula">${risk.predictions_approved} / (${risk.predictions_approved} + ${risk.predictions_rejected}) = ${risk.approval_rate}</div>
+                    <div class="calculation-result">Result: ${(risk.approval_rate * 100).toFixed(0)}%</div>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('calculations').innerHTML = calculations;
+            document.getElementById('rawData').textContent = JSON.stringify(risk, null, 2);
+        }
+
+        async function showPerformanceMetrics() {
+            document.getElementById('metricName').textContent = '🎯 Performance Metrics';
+            const perf = await fetch(`${API_BASE}/metrics/performance`).then(r => r.json());
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Total Trades</span>
+                    <span class="data-value">${perf.total_trades}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Winning Trades</span>
+                    <span class="data-value">${perf.winning_trades}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Losing Trades</span>
+                    <span class="data-value">${perf.losing_trades}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Win Rate</span>
+                    <span class="data-value">${(perf.win_rate * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Profit Factor</span>
+                    <span class="data-value">${perf.profit_factor.toFixed(2)}</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawData').textContent = JSON.stringify(perf, null, 2);
+        }
+
+        async function showPipelineMetrics() {
+            document.getElementById('metricName').textContent = '🔄 Data Pipeline Metrics';
+            const pipeline = await fetch(`${API_BASE}/metrics/data-pipeline`).then(r => r.json());
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Ingestion Rate</span>
+                    <span class="data-value">${pipeline.ingestion_rate}/min</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Filter Ratio</span>
+                    <span class="data-value">${(pipeline.filter_ratio * 100).toFixed(0)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Signals Generated</span>
+                    <span class="data-value">${pipeline.signals_generated}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Predictions/Min</span>
+                    <span class="data-value">${pipeline.predictions_per_minute}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Error Rate</span>
+                    <span class="data-value ${pipeline.error_rate > 0.1 ? 'error' : ''}">${pipeline.error_rate.toFixed(2)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Latency P95</span>
+                    <span class="data-value">${pipeline.latency_p95_ms.toFixed(0)}ms</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Throughput</span>
+                    <span class="data-value">${pipeline.throughput_items_sec} items/sec</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawData').textContent = JSON.stringify(pipeline, null, 2);
+        }
+
+        async function showLearningMetrics() {
+            document.getElementById('metricName').textContent = '🧠 Learning Metrics';
+            const learning = await fetch(`${API_BASE}/metrics/learning`).then(r => r.json());
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Performance Change</span>
+                    <span class="data-value ${learning.performance_change_pct > 0 ? '' : 'warning'}">${learning.performance_change_pct > 0 ? '+' : ''}${learning.performance_change_pct.toFixed(2)}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Trend</span>
+                    <span class="data-value">${learning.trend}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Weight Adjustments</span>
+                    <span class="data-value">${learning.weight_adjustments}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Positive Adjustments</span>
+                    <span class="data-value">${learning.positive_adjustments}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Negative Adjustments</span>
+                    <span class="data-value">${learning.negative_adjustments}</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawData').textContent = JSON.stringify(learning, null, 2);
+        }
+
+        async function showHealthMetrics() {
+            document.getElementById('metricName').textContent = '❤️ System Health';
+            const health = await fetch(`${API_BASE}/metrics/health`).then(r => r.json());
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Status</span>
+                    <span class="data-value">${health.status}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Services Online</span>
+                    <span class="data-value">${health.services_online}/${health.services_total}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Uptime %</span>
+                    <span class="data-value">${health.uptime_percentage}%</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Uptime Seconds</span>
+                    <span class="data-value">${health.uptime_seconds}s</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawData').textContent = JSON.stringify(health, null, 2);
+        }
+
+        async function showServiceMetrics(service) {
+            document.getElementById('metricName').textContent = `🔧 Service: ${service}`;
+            const services = await fetch(`${API_BASE}/metrics/services`).then(r => r.json());
+            const serviceData = services.services[service];
+
+            const currentValues = `
+                <div class="data-row">
+                    <span class="data-label">Service Name</span>
+                    <span class="data-value">${service}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Status</span>
+                    <span class="data-value ${serviceData.status === 'healthy' ? '' : 'error'}">${serviceData.status}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Total Services</span>
+                    <span class="data-value">${services.total_services}</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">Healthy Services</span>
+                    <span class="data-value">${services.healthy_services}</span>
+                </div>
+            `;
+
+            document.getElementById('currentValues').innerHTML = currentValues;
+            document.getElementById('rawData').textContent = JSON.stringify(serviceData, null, 2);
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('timestamp').textContent = `Last updated: ${now.toLocaleTimeString()}`;
+        }
+
+        refreshMetrics();
+        setInterval(refreshMetrics, 5000);
+    </script>
+</body>
+</html>

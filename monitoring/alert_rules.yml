@@ -1,0 +1,153 @@
+groups:
+  - name: stock_prediction_alerts
+    interval: 30s
+    rules:
+      # Service Health Alerts
+      - alert: ServiceDown
+        expr: up{job='stock-prediction-system'} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Stock Prediction System is down"
+          description: "The system has been down for more than 5 minutes"
+
+      - alert: ServiceUnhealthy
+        expr: stock_prediction_system_health_status == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service health check failed"
+          description: "Service health status is unhealthy"
+
+      # Error Rate Alerts
+      - alert: HighErrorRate
+        expr: rate(stock_prediction_system_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 5%"
+
+      - alert: CriticalErrorRate
+        expr: rate(stock_prediction_system_errors_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical error rate detected"
+          description: "Error rate is above 10%"
+
+      # Latency Alerts
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(stock_prediction_system_request_duration_seconds_bucket[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request latency detected"
+          description: "P95 latency exceeds 1 second"
+
+      - alert: CriticalLatency
+        expr: histogram_quantile(0.95, rate(stock_prediction_system_request_duration_seconds_bucket[5m])) > 5.0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical request latency detected"
+          description: "P95 latency exceeds 5 seconds"
+
+      # Data Quality Alerts
+      - alert: LowDataThroughput
+        expr: rate(stock_prediction_system_data_processed_total[5m]) < 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low data throughput detected"
+          description: "Data processing rate below 1 item/sec"
+
+      - alert: HighDataErrorRate
+        expr: rate(stock_prediction_system_data_errors_total[5m]) / rate(stock_prediction_system_data_processed_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High data error rate detected"
+          description: "Data error rate exceeds 5%"
+
+      # Prediction Quality Alerts
+      - alert: LowWinRate
+        expr: win_rate < 0.45
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Win rate dropped below threshold"
+          description: "Current win rate below 45%"
+
+      - alert: LowProfitFactor
+        expr: profit_factor < 1.0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Profit factor below 1.0"
+          description: "Current profit factor below 1.0"
+
+      - alert: HighDrawdown
+        expr: max_drawdown > 0.25
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Maximum drawdown exceeded"
+          description: "Current max drawdown exceeds 25%"
+
+      # Risk Management Alerts
+      - alert: LowApprovalRate
+        expr: approval_rate < 0.7
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Risk approval rate below threshold"
+          description: "Current approval rate below 70%"
+
+      - alert: HighDailyLoss
+        expr: daily_loss_pct > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Daily loss limit exceeded"
+          description: "Current daily loss exceeds 2%"
+
+      - alert: CriticalDailyLoss
+        expr: daily_loss_pct > 0.03
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical daily loss limit exceeded"
+          description: "Current daily loss exceeds 3%"
+
+      # Learning Engine Alerts
+      - alert: WeightDrift
+        expr: abs(weight_change_pct) > 0.1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Significant weight drift detected"
+          description: "Weight change exceeds 10%"
+
+      - alert: RollbackEvent
+        expr: increase(rollback_events[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Weight rollback occurred"
+          description: "Weights were rolled back due to performance degradation"

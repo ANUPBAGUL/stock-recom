@@ -2,6 +2,15 @@
 # Override with environment-specific configs (development.yaml, production.yaml)
 
 # ============================================================================
+# TIMEZONE
+# ============================================================================
+timezone:
+  name: Asia/Kolkata
+  utc_offset: +05:30
+  abbreviation: IST
+  market_timezone: Asia/Kolkata
+
+# ============================================================================
 # DATABASE
 # ============================================================================
 database:
@@ -10,6 +19,7 @@ database:
   max_overflow: 40
   pool_recycle: 3600
   echo: false
+  timezone: Asia/Kolkata
 
 # ============================================================================
 # REDIS
@@ -93,9 +103,12 @@ ingestion:
     price_interval_minutes: 5
     news_interval_minutes: 15
     health_check_interval_minutes: 1
-    market_open_hour: 14
-    market_close_hour: 21
+    market_open_hour: 9
+    market_open_minute: 15
+    market_close_hour: 15
+    market_close_minute: 30
     market_hours_only: true
+    timezone: Asia/Kolkata
 
   symbols:
     - AAPL
@@ -292,6 +305,8 @@ performance_tracking:
   outcome_window_hours: 24
   min_samples_for_metrics: 30
   batch_job_hour: 17
+  batch_job_minute: 0
+  timezone: Asia/Kolkata
 
 # ============================================================================
 # LEARNING ENGINE
@@ -303,6 +318,8 @@ learning_engine:
   max_weight_change: 0.05
   performance_degradation_threshold: 0.20
   batch_job_hour: 17
+  batch_job_minute: 30
+  timezone: Asia/Kolkata
 
 # ============================================================================
 # NEWS SENTIMENT SERVICE
@@ -329,6 +346,8 @@ ai_analyzer:
     profit_factor_min: 0.50
     max_drawdown_max: 0.30
   batch_job_hour: 18
+  batch_job_minute: 0
+  timezone: Asia/Kolkata
 
 # ============================================================================
 # EXPLAINABILITY SERVICE

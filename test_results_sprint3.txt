@@ -1,0 +1,253 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.6, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: d:\Projects\stock_recommendationssssss
+configfile: pyproject.toml
+plugins: anyio-3.7.1, cov-4.1.0
+collecting ... collected 35 items
+
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_initial_state_closed PASSED [  2%]
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_opens_after_failures PASSED [  5%]
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_resets_on_success PASSED [  8%]
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_timeout_recovery PASSED [ 11%]
+test_sprint3_mock.py::TestRateLimiter::test_rate_limiter_allows_within_limit PASSED [ 14%]
+test_sprint3_mock.py::TestRateLimiter::test_rate_limiter_blocks_over_limit PASSED [ 17%]
+test_sprint3_mock.py::TestRateLimiter::test_rate_limiter_wait_time PASSED [ 20%]
+test_sprint3_mock.py::TestDataValidation::test_price_candle_valid PASSED [ 22%]
+test_sprint3_mock.py::TestDataValidation::test_price_candle_high_gte_low PASSED [ 25%]
+test_sprint3_mock.py::TestDataValidation::test_price_candle_close_in_range PASSED [ 28%]
+test_sprint3_mock.py::TestDataValidation::test_price_candle_positive_prices PASSED [ 31%]
+test_sprint3_mock.py::TestDataValidation::test_price_data_collection PASSED [ 34%]
+test_sprint3_mock.py::TestIngestionServiceFetching::test_fetch_with_primary_source_success PASSED [ 37%]
+test_sprint3_mock.py::TestIngestionServiceFetching::test_fetch_with_fallback_on_primary_failure PASSED [ 40%]
+test_sprint3_mock.py::TestIngestionServiceFetching::test_fetch_all_sources_fail PASSED [ 42%]
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_duplicate_detection PASSED [ 45%]
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_idempotency_key_generation PASSED [ 48%]
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_ingest_prevents_duplicates PASSED [ 51%]
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_success FAILED [ 54%]
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_partial_failure FAILED [ 57%]
+test_sprint3_mock.py::TestIngestionServiceHealthCheck::test_health_check_all_sources_healthy PASSED [ 60%]
+test_sprint3_mock.py::TestIngestionServiceHealthCheck::test_health_check_one_source_healthy PASSED [ 62%]
+test_sprint3_mock.py::TestIngestionServiceHealthCheck::test_health_check_all_sources_unhealthy PASSED [ 65%]
+test_sprint3_mock.py::TestIngestionServiceHealthCheck::test_get_source_health_status PASSED [ 68%]
+test_sprint3_mock.py::TestIngestionServiceMetrics::test_metrics_collection_on_fetch PASSED [ 71%]
+test_sprint3_mock.py::TestIngestionServiceMetrics::test_metrics_collection_on_ingest PASSED [ 74%]
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_nse_stock_ingestion PASSED [ 77%]
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_bse_stock_ingestion PASSED [ 80%]
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_midcap_stock_ingestion PASSED [ 82%]
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection PASSED [ 85%]
+test_sprint3_mock.py::TestIngestionServiceEdgeCases::test_empty_price_data PASSED [ 88%]
+test_sprint3_mock.py::TestIngestionServiceEdgeCases::test_circuit_breaker_prevents_cascading_failures PASSED [ 91%]
+test_sprint3_mock.py::TestIngestionServiceEdgeCases::test_rate_limiter_prevents_api_abuse PASSED [ 94%]
+test_sprint3_mock.py::TestIngestionServiceIntegration::test_end_to_end_fetch_and_ingest PASSED [ 97%]
+test_sprint3_mock.py::TestIngestionServiceIntegration::test_multiple_symbols_parallel_ingestion FAILED [100%]
+
+============================== warnings summary ===============================
+services\ingestion\models.py:27
+  d:\Projects\stock_recommendationssssss\services\ingestion\models.py:27: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.5/migration/
+    @validator('high')
+
+services\ingestion\models.py:33
+  d:\Projects\stock_recommendationssssss\services\ingestion\models.py:33: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.5/migration/
+    @validator('close')
+
+test_sprint3_mock.py: 15 warnings
+  d:\Projects\stock_recommendationssssss\services\ingestion\circuit_breaker.py:60: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self.last_failure_time = datetime.utcnow()
+
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_opens_after_failures
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_timeout_recovery
+test_sprint3_mock.py::TestCircuitBreaker::test_circuit_breaker_timeout_recovery
+test_sprint3_mock.py::TestIngestionServiceEdgeCases::test_circuit_breaker_prevents_cascading_failures
+  d:\Projects\stock_recommendationssssss\services\ingestion\circuit_breaker.py:45: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    datetime.utcnow() - self.last_failure_time > timedelta(seconds=self.timeout):
+
+test_sprint3_mock.py::TestDataValidation::test_price_candle_valid
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:304: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint3_mock.py::TestDataValidation::test_price_candle_high_gte_low
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:321: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint3_mock.py::TestDataValidation::test_price_candle_close_in_range
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:335: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint3_mock.py::TestDataValidation::test_price_candle_positive_prices
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:349: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint3_mock.py: 110 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:89: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow() - timedelta(days=days-i)
+
+test_sprint3_mock.py::TestDataValidation::test_price_data_collection
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:366: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceFetching::test_fetch_with_primary_source_success
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:387: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py: 26 warnings
+  d:\Projects\stock_recommendationssssss\services\ingestion\service.py:70: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    start = datetime.utcnow() - timedelta(days=1)
+
+test_sprint3_mock.py: 26 warnings
+  d:\Projects\stock_recommendationssssss\services\ingestion\service.py:72: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    end = datetime.utcnow()
+
+test_sprint3_mock.py: 76 warnings
+  d:\Projects\stock_recommendationssssss\common\logging.py:8: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "timestamp": datetime.utcnow().isoformat(),
+
+test_sprint3_mock.py: 24 warnings
+  d:\Projects\stock_recommendationssssss\services\ingestion\sources\alpha_vantage.py:73: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceFetching::test_fetch_with_fallback_on_primary_failure
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:409: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_duplicate_detection
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:444: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    key = service._generate_idempotency_key('TCS', datetime.utcnow(), 'yahoo_finance')
+
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_idempotency_key_generation
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:452: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIdempotency::test_ingest_prevents_duplicates
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:468: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_success
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_success
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_success
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:500: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_partial_failure
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:525: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceMetrics::test_metrics_collection_on_fetch
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:602: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceMetrics::test_metrics_collection_on_ingest
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:622: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_nse_stock_ingestion
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:646: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py: 10 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:121: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow() - timedelta(days=days-i)
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_bse_stock_ingestion
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:666: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py: 10 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:153: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow() - timedelta(days=days-i)
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_midcap_stock_ingestion
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:686: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:184: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow() - timedelta(days=days-i)
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:211: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint3_mock.py::TestIngestionServiceIndianMarket::test_volume_spike_detection
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:705: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceEdgeCases::test_empty_price_data
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:728: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIntegration::test_end_to_end_fetch_and_ingest
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:780: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+test_sprint3_mock.py::TestIngestionServiceIntegration::test_multiple_symbols_parallel_ingestion
+  d:\Projects\stock_recommendationssssss\test_sprint3_mock.py:807: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    fetched_at=datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+---------- coverage: platform win32, python 3.12.6-final-0 -----------
+Name                                          Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------------
+ai_orchestrator.py                              171    171     0%   14-350
+common\__init__.py                                6      0   100%
+common\base_service.py                           15      2    87%   15, 18
+common\cache.py                                 103    103     0%   3-211
+common\config.py                                 33      5    85%   35, 52, 60, 79, 88
+common\database.py                               12      4    67%   23-27
+common\exceptions.py                             20      0   100%
+common\indicators.py                            130    130     0%   3-262
+common\logging.py                                24      5    79%   14, 16, 30-32
+common\metrics.py                                18      1    94%   44
+common\rate_limit.py                            115    115     0%   3-277
+common\repository.py                             23     13    43%   11-16, 19-24, 27
+common\retry.py                                  22     22     0%   1-33
+common\signal_strength.py                        65     65     0%   3-175
+common\timezone.py                               56     56     0%   3-111
+common\validators.py                             27     27     0%   1-32
+conftest.py                                      20      9    55%   10-13, 17-20, 24
+main.py                                          20     20     0%   1-41
+models.py                                       123      0   100%
+orchestrator.py                                  30     30     0%   1-37
+run_sprint4_tests.py                             11     11     0%   4-24
+schemas.py                                       45     45     0%   1-52
+services\ingestion\__init__.py                    6      0   100%
+services\ingestion\circuit_breaker.py            25      0   100%
+services\ingestion\config.py                     18      0   100%
+services\ingestion\models.py                     45      1    98%   30
+services\ingestion\rate_limiter.py               24      1    96%   58
+services\ingestion\repository.py                 26     14    46%   25-38, 46-62, 73, 86-90, 102, 115-118
+services\ingestion\service.py                   108     12    89%   81-85, 89-93, 191-194, 248-249, 266-267
+services\ingestion\sources\__init__.py            4      0   100%
+services\ingestion\sources\alpha_vantage.py      32     16    50%   42, 45, 52-67, 76-77, 85-94
+services\ingestion\sources\base.py               39      2    95%   62, 71
+services\ingestion\sources\yahoo_finance.py      24     19    21%   26-60, 68-74
+test_api.py                                      22     22     0%   1-26
+test_common.py                                   78     78     0%   1-110
+test_e2e_pipeline.py                             99     99     0%   3-246
+test_sprint3_mock.py                            365      9    98%   31-32, 70-75, 820
+test_sprint4_integration.py                     203    203     0%   11-459
+test_sprint4_integration_robust.py              291    291     0%   12-669
+test_sprint4_mock.py                            380    380     0%   7-816
+test_sprint4_signals.py                         197    197     0%   3-434
+test_sprint5_component.py                       303    303     0%   10-744
+test_sprint5_risk_management.py                 107    107     0%   3-243
+test_system_comprehensive.py                    178    178     0%   3-398
+test_timezone_ratelimit.py                       82     82     0%   3-163
+---------------------------------------------------------------------------
+TOTAL                                          3745   2848    24%
+Coverage HTML written to dir htmlcov
+
+=========================== short test summary info ===========================
+FAILED test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_success
+FAILED test_sprint3_mock.py::TestIngestionServiceBatchProcessing::test_ingest_all_symbols_partial_failure
+FAILED test_sprint3_mock.py::TestIngestionServiceIntegration::test_multiple_symbols_parallel_ingestion
+================= 3 failed, 32 passed, 336 warnings in 20.87s =================

@@ -1,0 +1,126 @@
+{
+  "dashboard": {
+    "title": "Risk Management",
+    "description": "Monitor risk controls and validation",
+    "tags": ["stock-prediction", "risk"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Approval Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "approval_rate",
+            "legendFormat": "Approval %"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 70},
+              {"color": "green", "value": 85}
+            ]
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Daily Loss %",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "daily_loss_pct",
+            "legendFormat": "Loss %"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 1},
+              {"color": "red", "value": 2}
+            ]
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "No-Trade Zone Active",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "no_trade_zone_active",
+            "legendFormat": "Active"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "High Volatility Detected",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "high_volatility_detected",
+            "legendFormat": "Detected"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Predictions Validated",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "rate(predictions_validated[5m])",
+            "legendFormat": "Validated/sec"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Rejection Reasons",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "targets": [
+          {
+            "expr": "count(rejection_reason)",
+            "legendFormat": "{{reason}}"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Approval vs Rejection",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "rate(predictions_approved[5m])",
+            "legendFormat": "Approved"
+          },
+          {
+            "expr": "rate(predictions_rejected[5m])",
+            "legendFormat": "Rejected"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-1h", "to": "now"},
+    "uid": "risk-management",
+    "version": 1
+  }
+}

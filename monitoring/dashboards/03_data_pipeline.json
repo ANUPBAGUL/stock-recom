@@ -1,0 +1,100 @@
+{
+  "dashboard": {
+    "title": "Data Processing Pipeline",
+    "description": "Track data flow through the prediction pipeline",
+    "tags": ["stock-prediction", "pipeline"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Ingestion Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total{service='ingestion'}[5m])",
+            "legendFormat": "Symbols/sec"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Noise Filter Ratio",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total{service='noise_filter'}[5m]) / rate(stock_prediction_system_data_processed_total{service='ingestion'}[5m])",
+            "legendFormat": "Filter Ratio"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Signal Generation Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total{service='signals'}[5m])",
+            "legendFormat": "Signals/sec"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Prediction Generation Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total{service='confidence'}[5m])",
+            "legendFormat": "Predictions/sec"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Pipeline Data Flow",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total[5m])",
+            "legendFormat": "{{service}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Processing Errors",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_errors_total[5m])",
+            "legendFormat": "{{service}}"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Risk Approval Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 12, "x": 12, "y": 12},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_requests_total{status='approved'}[5m]) / rate(stock_prediction_system_requests_total[5m])",
+            "legendFormat": "Approval Rate"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-1h", "to": "now"},
+    "uid": "data-pipeline",
+    "version": 1
+  }
+}

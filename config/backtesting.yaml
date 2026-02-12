@@ -1,0 +1,25 @@
+# Backtesting Configuration
+
+# Data settings
+default_lookback_period: 100
+min_data_quality: 0.95
+
+# Backtest settings
+initial_capital: 100000.0
+commission_per_trade: 10.0
+slippage_per_trade: 0.001
+
+# Validation thresholds
+min_win_rate: 0.30
+min_profit_factor: 1.0
+min_sharpe_ratio: 0.5
+max_drawdown: 0.30
+
+# Overfitting detection
+max_performance_degradation: 0.20
+min_out_of_sample_trades: 50
+
+# Report settings
+generate_charts: true
+export_html: true
+export_pdf: false

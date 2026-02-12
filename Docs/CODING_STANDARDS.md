@@ -528,7 +528,38 @@ x=1;y=2;z=x+y
 
 ---
 
-## 14. Minimal Code Philosophy
+## 14. Timezone Standards (IST)
+
+**All times must be in IST (Indian Standard Time, UTC+5:30).**
+
+```python
+# ✅ CORRECT - Use IST
+from common.timezone import get_ist_now, is_market_hours, format_ist
+
+now = get_ist_now()  # Current time in IST
+
+if is_market_hours(now):
+    logger.info("Processing", extra={"time": format_ist(now)})
+
+# ❌ WRONG - UTC or naive datetime
+from datetime import datetime
+
+now = datetime.now()  # Naive, no timezone
+now = datetime.utcnow()  # UTC, not IST
+```
+
+**Rules:**
+- Always use `get_ist_now()` for current time
+- Always check market hours with `is_market_hours()`
+- Always format timestamps with `format_ist()`
+- Never use `datetime.now()` or `datetime.utcnow()`
+- Store all timestamps in IST
+- Return all timestamps as IST in API responses
+- Market hours: 09:15 - 15:30 IST, Monday-Friday
+
+---
+
+## 15. Minimal Code Philosophy
 
 **Write only code that directly solves the problem.**
 

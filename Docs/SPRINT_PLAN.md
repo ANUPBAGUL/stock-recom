@@ -10,7 +10,8 @@ This document contains critical implementation points to prevent system breakage
 **Priority:** CRITICAL (foundation for everything)
 **Service Type:** Infrastructure setup
 **Execution:** One-time setup
-**Reference:** [DATABASE_SCHEMA.sql](../DATABASE_SCHEMA.sql), [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)
+**Timezone:** IST (UTC+5:30)
+**Reference:** [DATABASE_SCHEMA.sql](../DATABASE_SCHEMA.sql), [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md), [IST_TIMEZONE_CONVERSION_GUIDE.md](./IST_TIMEZONE_CONVERSION_GUIDE.md)
 
 ### Objectives
 - Set up PostgreSQL database
@@ -71,7 +72,8 @@ This document contains critical implementation points to prevent system breakage
 **Priority:** CRITICAL (foundation for all services)
 **Service Type:** Infrastructure/scaffolding
 **Execution:** One-time setup
-**Reference:** [CODING_STANDARDS.md](./CODING_STANDARDS.md), [DEVELOPMENT_WORKFLOW.md](./DEVELOPMENT_WORKFLOW.md)
+**Timezone:** IST (UTC+5:30)
+**Reference:** [CODING_STANDARDS.md](./CODING_STANDARDS.md), [DEVELOPMENT_WORKFLOW.md](./DEVELOPMENT_WORKFLOW.md), [IST_TIMEZONE_CONVERSION_GUIDE.md](./IST_TIMEZONE_CONVERSION_GUIDE.md)
 
 ### Objectives
 - Create project structure
@@ -147,8 +149,9 @@ This document contains critical implementation points to prevent system breakage
 **Duration:** 1 week
 **Priority:** HIGH (first data processing step)
 **Service Type:** Independent filter module
-**Execution:** Every 5 minutes during market hours
-**Reference:** [NOISE_FILTER_SERVICE_SPEC.md](./NOISE_FILTER_SERVICE_SPEC.md)
+**Execution:** Every 5 minutes during market hours (09:15-15:30 IST)
+**Timezone:** IST (UTC+5:30)
+**Reference:** [NOISE_FILTER_SERVICE_SPEC.md](./NOISE_FILTER_SERVICE_SPEC.md), [IST_TIMEZONE_CONVERSION_GUIDE.md](./IST_TIMEZONE_CONVERSION_GUIDE.md)
 
 ### Objectives
 - Implement noise filtering
@@ -198,8 +201,9 @@ This document contains critical implementation points to prevent system breakage
 **Duration:** 2 weeks
 **Priority:** CRITICAL (data foundation)
 **Service Type:** Independent ingestion module
-**Execution:** Every 5 minutes during market hours
-**Reference:** [DATA_INGESTION_SERVICE_SPEC.md](./DATA_INGESTION_SERVICE_SPEC.md)
+**Execution:** Every 5 minutes during market hours (09:15-15:30 IST)
+**Timezone:** IST (UTC+5:30)
+**Reference:** [DATA_INGESTION_SERVICE_SPEC.md](./DATA_INGESTION_SERVICE_SPEC.md), [IST_TIMEZONE_CONVERSION_GUIDE.md](./IST_TIMEZONE_CONVERSION_GUIDE.md)
 
 ### Objectives
 - Fetch data from multiple sources
@@ -259,15 +263,34 @@ This document contains critical implementation points to prevent system breakage
 **Duration:** 2 weeks
 **Priority:** HIGH (core prediction logic)
 **Service Type:** Independent signal detection modules
-**Execution:** Every 5 minutes during market hours
-**Reference:** [CORE_SIGNAL_SERVICES_SPEC.md](./CORE_SIGNAL_SERVICES_SPEC.md)
+**Execution:** Every 5 minutes during market hours (09:15-15:30 IST)
+**Timezone:** IST (UTC+5:30)
+**Reference:** 
+- [CORE_SIGNAL_SERVICES_SPEC.md](./CORE_SIGNAL_SERVICES_SPEC.md)
+- [IST_TIMEZONE_CONVERSION_GUIDE.md](./IST_TIMEZONE_CONVERSION_GUIDE.md)
+- [SPRINT_4_UPDATES.md](./SPRINT_4_UPDATES.md) ⭐ **CRITICAL - Read First**
+- [SPRINT_4_RESOLUTION.md](./SPRINT_4_RESOLUTION.md) ⭐ **CRITICAL - Read First**
+
+### Pre-Implementation Requirements
+**MUST READ BEFORE CODING:**
+1. ✅ [SPRINT_4_UPDATES.md](./SPRINT_4_UPDATES.md) - Addresses 3 critical issues:
+   - Technical indicator edge case handling (minimum candles)
+   - Adaptive clustering tolerance (price & volatility based)
+   - Configurable signal strength weights (learning engine integration)
+
+2. ✅ [SPRINT_4_RESOLUTION.md](./SPRINT_4_RESOLUTION.md) - Complete resolution guide
+
+3. ✅ Use utilities from:
+   - `common/indicators.py` - IndicatorValidator, RSICalculator, MACDCalculator, ADXCalculator, AdaptiveClusteringTolerance
+   - `common/signal_strength.py` - SignalStrengthWeights, SignalStrengthCalculator
 
 ### Objectives
-- Implement breakout detection
-- Implement momentum detection
+- Implement breakout detection with adaptive clustering
+- Implement momentum detection with safe indicator calculation
 - Implement volume anomaly detection
-- Generate signals with strength scores
+- Generate signals with configurable strength scores
 - Store signals in database
+- Handle edge cases gracefully
 
 ### Deliverables
 - ✅ **Service Structure:**
@@ -297,17 +320,23 @@ This document contains critical implementation points to prevent system breakage
   - `detect(symbol, timeframe) -> Signal | None`
   - `get_metrics() -> dict`
   - `health_check() -> bool`
-  - Resistance/support detection
+  - Resistance/support detection with adaptive clustering
   - Break magnitude calculation
-  - Strength scoring
+  - Configurable strength scoring (uses SignalStrengthWeights)
+  - Uses AdaptiveClusteringTolerance for tolerance calculation
+
 - ✅ **MomentumService class:**
   - `detect(symbol, timeframe) -> Signal | None`
   - `get_metrics() -> dict`
   - `health_check() -> bool`
-  - RSI calculation (14-period)
-  - MACD calculation (12/26/9)
-  - ADX calculation (14-period)
+  - RSI calculation with minimum candle validation (14 candles)
+  - MACD calculation with minimum candle validation (26 candles)
+  - ADX calculation with minimum candle validation (14 candles)
   - Multi-indicator confirmation
+  - Safe calculation (returns None on insufficient data)
+  - Configurable strength scoring (uses SignalStrengthWeights)
+  - Uses IndicatorValidator for data validation
+
 - ✅ **VolumeAnomalyService class:**
   - `detect(symbol, timeframe) -> Signal | None`
   - `get_metrics() -> dict`
@@ -315,14 +344,55 @@ This document contains critical implementation points to prevent system breakage
   - Volume spike detection (2x average)
   - Accumulation/distribution detection
   - Price correlation
+  - Configurable strength scoring (uses SignalStrengthWeights)
+
 - ✅ **SignalRepository** (owns: signals table)
 - ✅ **Service configurations** (one per signal type)
-- ✅ Signal strength scores (0-1)
+- ✅ Signal strength scores (0-1) with configurable weights
 - ✅ Signal metadata (indicators used, reasoning)
-- ✅ Configuration for thresholds
+- ✅ Configuration for thresholds and weights
 - ✅ Service metrics
 - ✅ Unit tests (>80% coverage)
 - ✅ Integration tests
+
+### Critical Implementation Notes
+
+**1. Indicator Validation (MUST DO):**
+```python
+from common.indicators import IndicatorValidator, IndicatorConfig
+
+config = IndicatorConfig()
+validator = IndicatorValidator(config)
+validation = validator.validate_all(len(data))
+
+if not validation['rsi']:
+    return None  # Insufficient data for RSI
+```
+
+**2. Adaptive Clustering (MUST DO):**
+```python
+from common.indicators import AdaptiveClusteringTolerance
+
+tolerance_calc = AdaptiveClusteringTolerance()
+tolerance = tolerance_calc.get_tolerance_for_symbol(data)
+# Use tolerance in clustering, not fixed 0.01
+```
+
+**3. Configurable Weights (MUST DO):**
+```python
+from common.signal_strength import SignalStrengthWeights, SignalStrengthCalculator
+
+weights = SignalStrengthWeights.from_dict(config.get('strength_weights', {}))
+strength_calc = SignalStrengthCalculator(weights)
+
+# Use strength_calc, not hardcoded weights
+strength = strength_calc.momentum.calculate(
+    rsi_value=rsi['value'],
+    macd_histogram=macd['histogram'],
+    adx_value=adx['value'],
+    direction='BUY'
+)
+```
 
 ### Success Criteria
 - Each service detects signals independently
@@ -330,6 +400,9 @@ This document contains critical implementation points to prevent system breakage
 - Signals stored with metadata
 - Services testable in isolation
 - Metrics tracked per signal type
+- ✅ **NO crashes from insufficient data**
+- ✅ **Adaptive clustering for all stock types**
+- ✅ **Configurable weights for learning engine**
 - All tests passing
 
 ---

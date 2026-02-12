@@ -1,0 +1,32 @@
+# Confidence Engine Configuration
+
+signal_weights:
+  breakout: 0.40
+  momentum: 0.35
+  volume_anomaly: 0.25
+
+thresholds:
+  min_confidence: 0.30
+  buy_threshold: 0.60
+  sell_threshold: 0.60
+  hold_threshold: 0.40
+
+# Orchestrator configuration
+orchestrator:
+  parallel_workers: 4
+  timeout_seconds: 30
+  
+  execution_order:
+    - noise_filter
+    - signal_services
+    - market_regime
+    - confidence_engine
+    - risk_management
+  
+  retry:
+    max_attempts: 2
+    backoff_multiplier: 2
+  
+  cache:
+    regime_ttl_hours: 24
+    signal_ttl_minutes: 15

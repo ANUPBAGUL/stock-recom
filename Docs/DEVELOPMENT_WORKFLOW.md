@@ -1,5 +1,20 @@
 # 🚀 Development Workflow Guide
 
+## Timezone
+
+**All times in this project are in IST (Indian Standard Time, UTC+5:30).**
+
+- Market open: 09:15 IST (Monday-Friday)
+- Market close: 15:30 IST (Monday-Friday)
+- Batch jobs: 17:00 IST (after market close)
+- All logs show IST timestamps
+- All database timestamps are stored in IST
+- All API responses return IST timestamps
+
+Use `from common.timezone import get_ist_now()` instead of `datetime.now()`.
+
+---
+
 ## Daily Development Cycle
 
 ### 1. Start Your Day

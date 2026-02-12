@@ -102,7 +102,7 @@ CREATE USER stock_user WITH PASSWORD 'stock_password_123';
 ALTER ROLE stock_user SET client_encoding TO 'utf8';
 ALTER ROLE stock_user SET default_transaction_isolation TO 'read committed';
 ALTER ROLE stock_user SET default_transaction_deferrable TO on;
-ALTER ROLE stock_user SET timezone TO 'UTC';
+ALTER ROLE stock_user SET timezone TO 'Asia/Kolkata';
 GRANT ALL PRIVILEGES ON DATABASE stock_predictions TO stock_user;
 \q
 ```

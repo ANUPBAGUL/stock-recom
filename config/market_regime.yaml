@@ -1,0 +1,33 @@
+# Market Regime Service Configuration
+
+trend:
+  sma_short: 20
+  sma_long: 50
+  lookback: 200
+
+volatility:
+  atr_period: 14
+  high_threshold: 75
+
+strength:
+  adx_period: 14
+  weak_threshold: 25
+  strong_threshold: 50
+
+support_resistance:
+  lookback_candles: 100
+
+confidence:
+  adx_weight: 0.40
+  sma_weight: 0.30
+  volatility_weight: 0.30
+
+multipliers:
+  aligned_strong: 1.5
+  aligned_moderate: 1.2
+  neutral: 1.0
+  misaligned: 0.5
+
+persistence:
+  update_frequency: 'daily'
+  cache_ttl_hours: 24

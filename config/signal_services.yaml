@@ -1,0 +1,54 @@
+# Signal Services Configuration
+
+signal_services:
+  # Breakout Service Configuration
+  breakout:
+    lookback_candles: 100
+    min_touches: 2
+    base_tolerance: 0.01  # 1% - will be made adaptive
+    
+    # Configurable strength weights (must sum to 1.0)
+    strength_weights:
+      magnitude: 0.30    # Break size importance
+      touches: 0.40      # Level strength importance
+      age: 0.30          # Level age importance
+  
+  # Momentum Service Configuration
+  momentum:
+    # RSI Configuration
+    rsi_period: 14
+    rsi_min_candles: 14
+    rsi_overbought: 70
+    rsi_oversold: 30
+    
+    # MACD Configuration
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    macd_min_candles: 26
+    
+    # ADX Configuration
+    adx_period: 14
+    adx_min_candles: 14
+    adx_strong_threshold: 25
+    
+    # Configurable strength weights (must sum to 1.0)
+    strength_weights:
+      rsi: 0.33   # RSI importance
+      macd: 0.33  # MACD importance
+      adx: 0.34   # ADX importance
+  
+  # Volume Anomaly Service Configuration
+  volume_anomaly:
+    lookback_candles: 20
+    spike_threshold: 2.0  # 2x average volume
+    
+    # Configurable strength weights
+    strength_weights:
+      ratio: 1.0  # Volume ratio importance
+
+# Shared signal configuration
+signals:
+  min_strength: 0.3           # Minimum strength to store signal
+  max_signals_per_symbol: 10  # Keep last 10 signals
+  signal_ttl_hours: 24        # Expire signals after 24 hours

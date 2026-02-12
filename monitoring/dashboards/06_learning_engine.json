@@ -1,0 +1,116 @@
+{
+  "dashboard": {
+    "title": "Learning Engine",
+    "description": "Monitor self-learning system and weight updates",
+    "tags": ["stock-prediction", "learning"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Weight Updates (24h)",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "count(weight_updates)",
+            "legendFormat": "Updates"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Rollback Events (24h)",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "count(rollback_events)",
+            "legendFormat": "Rollbacks"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Current Weights",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "signal_weights",
+            "legendFormat": "{{signal_type}}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Weight Version",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "weight_version",
+            "legendFormat": "Version"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Weight Changes",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "weight_change_pct",
+            "legendFormat": "{{signal_type}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Performance Before/After Update",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "targets": [
+          {
+            "expr": "win_rate_before",
+            "legendFormat": "Before"
+          },
+          {
+            "expr": "win_rate_after",
+            "legendFormat": "After"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Signal Performance Trends (30d)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "signal_performance",
+            "legendFormat": "{{signal_type}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Rollback Reasons",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+        "targets": [
+          {
+            "expr": "count(rollback_reason)",
+            "legendFormat": "{{reason}}"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-30d", "to": "now"},
+    "uid": "learning-engine",
+    "version": 1
+  }
+}

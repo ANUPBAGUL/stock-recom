@@ -1,0 +1,145 @@
+{
+  "dashboard": {
+    "title": "Prediction Quality",
+    "description": "Monitor prediction accuracy and behavior",
+    "tags": ["stock-prediction", "quality"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Win Rate",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "win_rate",
+            "legendFormat": "Win Rate %"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 45},
+              {"color": "green", "value": 55}
+            ]
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Profit Factor",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "profit_factor",
+            "legendFormat": "Profit Factor"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 1.0},
+              {"color": "green", "value": 1.5}
+            ]
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Sharpe Ratio",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "sharpe_ratio",
+            "legendFormat": "Sharpe Ratio"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Max Drawdown",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "max_drawdown",
+            "legendFormat": "Max Drawdown %"
+          }
+        ],
+        "options": {
+          "colorMode": "background",
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 15},
+              {"color": "red", "value": 25}
+            ]
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Confidence Distribution",
+        "type": "histogram",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "confidence_score",
+            "legendFormat": "Confidence"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Signal Strength Distribution",
+        "type": "histogram",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "targets": [
+          {
+            "expr": "signal_strength",
+            "legendFormat": "Strength"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Prediction Action Distribution",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "count(predictions_action)",
+            "legendFormat": "{{action}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Performance Trend (30d)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "targets": [
+          {
+            "expr": "win_rate",
+            "legendFormat": "Win Rate"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-30d", "to": "now"},
+    "uid": "prediction-quality",
+    "version": 1
+  }
+}

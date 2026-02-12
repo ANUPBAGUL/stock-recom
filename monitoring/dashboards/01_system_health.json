@@ -1,0 +1,64 @@
+{
+  "dashboard": {
+    "title": "System Health Overview",
+    "description": "Real-time system health and service status",
+    "tags": ["stock-prediction", "monitoring"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "System Status",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "up{job='stock-prediction-system'}",
+            "legendFormat": "System Status"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Error Rate (5m)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_errors_total[5m])",
+            "legendFormat": "{{error_type}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Request Latency (p95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(stock_prediction_system_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "P95 Latency"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Data Throughput",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "targets": [
+          {
+            "expr": "rate(stock_prediction_system_data_processed_total[5m])",
+            "legendFormat": "Items/sec"
+          }
+        ]
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-1h", "to": "now"},
+    "uid": "system-health-overview",
+    "version": 1
+  }
+}

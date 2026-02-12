@@ -1,0 +1,77 @@
+{
+  "dashboard": {
+    "title": "Alerts & Anomalies",
+    "description": "Real-time alerts and anomaly detection",
+    "tags": ["stock-prediction", "alerts"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Active Alerts",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "ALERTS{alertstate='firing'}",
+            "format": "table",
+            "instant": true
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Error Logs (Recent)",
+        "type": "logs",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "{job='stock-prediction-system'} |= 'error'",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Anomalies Detected",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "anomaly_score > 0.8",
+            "format": "table"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Service Downtime Events",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(service_downtime_total[1h])",
+            "legendFormat": "{{service}}"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Data Quality Issues",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(data_quality_issues_total[5m])",
+            "legendFormat": "{{issue_type}}"
+          }
+        ]
+      }
+    ],
+    "refresh": "10s",
+    "schemaVersion": 27,
+    "style": "dark",
+    "time": {"from": "now-24h", "to": "now"},
+    "uid": "alerts-anomalies",
+    "version": 1
+  }
+}

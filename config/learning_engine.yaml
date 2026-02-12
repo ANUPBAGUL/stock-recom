@@ -1,0 +1,27 @@
+# Learning Engine Configuration
+
+optimization:
+  learning_rate: 0.1        # How fast to update weights
+  update_frequency: 'daily' # Update once per day
+  min_trades_for_update: 20 # Need 20+ trades before updating
+
+regularization:
+  lambda: 0.01              # L2 regularization strength
+  default_weight: 0.333     # Equal weight for 3 signals
+
+drift_detection:
+  max_drift_pct: 20         # Max 20% change per update
+  alert_threshold: 15       # Alert if > 15% change
+
+rollback:
+  enabled: true
+  win_rate_threshold: 0.05  # Rollback if win rate drops 5%
+  max_consecutive_losses: 5 # Rollback after 5 consecutive losses
+
+versioning:
+  keep_versions: 10         # Keep last 10 versions
+  retention_days: 90        # Keep 90 days of history
+
+validation:
+  min_weight: 0.05          # Minimum weight per signal
+  max_weight: 0.95          # Maximum weight per signal

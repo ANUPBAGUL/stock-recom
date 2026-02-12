@@ -1,0 +1,22 @@
+# Explainability Layer Configuration
+
+# Decision thresholds
+buy_threshold: 0.65
+sell_threshold: 0.35
+hold_zone: [0.35, 0.65]
+
+# Confidence calculation
+min_samples_for_confidence: 30
+
+# Audit trail retention
+audit_trail_retention_days: 365
+
+# Weight history retention
+weight_history_retention_days: 90
+
+# Cache settings
+cache_explanations: true
+cache_ttl_seconds: 3600
+
+# Performance thresholds
+max_explanation_latency_ms: 100

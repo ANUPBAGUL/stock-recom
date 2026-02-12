@@ -1,0 +1,30 @@
+# Performance Tracking Service Configuration
+
+tracking:
+  holding_period_hours: 24    # Track 24-hour outcomes
+  min_outcomes_for_metrics: 10  # Need 10+ trades for metrics
+
+metrics:
+  min_profit_factor: 1.5      # Minimum acceptable profit factor
+  min_win_rate: 0.40          # Minimum 40% win rate
+  max_drawdown_pct: 20        # Maximum 20% drawdown
+
+reporting:
+  daily_report: true
+  weekly_report: true
+  monthly_report: true
+  
+  report_metrics:
+    - win_rate
+    - profit_factor
+    - max_drawdown
+    - sharpe_ratio
+    - avg_pnl_per_trade
+
+signal_tracking:
+  track_per_signal: true      # Track each signal type separately
+  min_signal_trades: 5        # Need 5+ trades per signal
+
+persistence:
+  batch_size: 100             # Batch insert outcomes
+  retention_days: 365         # Keep 1 year of data

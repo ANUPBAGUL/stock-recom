@@ -1,0 +1,196 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.6, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: d:\Projects\stock_recommendationssssss
+configfile: pyproject.toml
+plugins: anyio-3.7.1, cov-4.1.0
+collecting ... collected 25 items
+
+test_sprint4_mock.py::TestBreakoutService::test_resistance_breakout_buy_signal PASSED [  4%]
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal PASSED [  8%]
+test_sprint4_mock.py::TestBreakoutService::test_insufficient_data_returns_none PASSED [ 12%]
+test_sprint4_mock.py::TestBreakoutService::test_health_check PASSED      [ 16%]
+test_sprint4_mock.py::TestBreakoutService::test_metrics_collection FAILED [ 20%]
+test_sprint4_mock.py::TestMomentumService::test_bullish_momentum_buy_signal PASSED [ 24%]
+test_sprint4_mock.py::TestMomentumService::test_bearish_momentum_sell_signal PASSED [ 28%]
+test_sprint4_mock.py::TestMomentumService::test_insufficient_data_returns_none PASSED [ 32%]
+test_sprint4_mock.py::TestMomentumService::test_metrics_collection FAILED [ 36%]
+test_sprint4_mock.py::TestVolumeAnomalyService::test_volume_spike_buy_signal PASSED [ 40%]
+test_sprint4_mock.py::TestVolumeAnomalyService::test_insufficient_data_returns_none PASSED [ 44%]
+test_sprint4_mock.py::TestVolumeAnomalyService::test_metrics_collection FAILED [ 48%]
+test_sprint4_mock.py::TestConfidenceEngine::test_single_strong_signal_buy PASSED [ 52%]
+test_sprint4_mock.py::TestConfidenceEngine::test_multiple_signals_weighted_average PASSED [ 56%]
+test_sprint4_mock.py::TestConfidenceEngine::test_conflicting_signals_hold PASSED [ 60%]
+test_sprint4_mock.py::TestConfidenceEngine::test_regime_multiplier_applied PASSED [ 64%]
+test_sprint4_mock.py::TestConfidenceEngine::test_signal_breakdown_calculation PASSED [ 68%]
+test_sprint4_mock.py::TestConfidenceEngine::test_health_check PASSED     [ 72%]
+test_sprint4_mock.py::TestConfidenceEngine::test_metrics_collection PASSED [ 76%]
+test_sprint4_mock.py::TestSignalIntegration::test_all_services_detect_signals PASSED [ 80%]
+test_sprint4_mock.py::TestSignalIntegration::test_signal_strength_in_valid_range PASSED [ 84%]
+test_sprint4_mock.py::TestSignalIntegration::test_signal_metadata_populated PASSED [ 88%]
+test_sprint4_mock.py::TestIndianMarketScenarios::test_nse_stock_detection PASSED [ 92%]
+test_sprint4_mock.py::TestIndianMarketScenarios::test_bse_stock_detection PASSED [ 96%]
+test_sprint4_mock.py::TestIndianMarketScenarios::test_midcap_stock_detection PASSED [100%]
+
+============================== warnings summary ===============================
+test_sprint4_mock.py: 160 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:200: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=40-i),
+
+test_sprint4_mock.py: 20 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:212: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=5-i),
+
+test_sprint4_mock.py: 20 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:223: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=5-i),
+
+test_sprint4_mock.py: 40 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:243: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=40-i),
+
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:255: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=5-i),
+
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+test_sprint4_mock.py::TestBreakoutService::test_support_breakout_sell_signal
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:266: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=5-i),
+
+test_sprint4_mock.py: 12 warnings
+  d:\Projects\stock_recommendationssssss\common\logging.py:8: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "timestamp": datetime.utcnow().isoformat(),
+
+test_sprint4_mock.py: 200 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:287: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=days-i),
+
+test_sprint4_mock.py: 50 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:308: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=days-i),
+
+test_sprint4_mock.py::TestMomentumService::test_bearish_momentum_sell_signal
+test_sprint4_mock.py::TestVolumeAnomalyService::test_volume_spike_buy_signal
+test_sprint4_mock.py::TestSignalIntegration::test_all_services_detect_signals
+  d:\Projects\stock_recommendationssssss\services\base_signal_service.py:71: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py: 12 warnings
+  C:\Users\bagul\AppData\Roaming\Python\Python312\site-packages\pydantic\main.py:164: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    __pydantic_self__.__pydantic_validator__.validate_python(data, self_instance=__pydantic_self__)
+
+test_sprint4_mock.py: 49 warnings
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:327: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow() - timedelta(days=days-i),
+
+test_sprint4_mock.py::TestVolumeAnomalyService::test_volume_spike_buy_signal
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:338: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+test_sprint4_mock.py::TestConfidenceEngine::test_single_strong_signal_buy
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:534: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_single_strong_signal_buy
+test_sprint4_mock.py::TestConfidenceEngine::test_multiple_signals_weighted_average
+test_sprint4_mock.py::TestConfidenceEngine::test_conflicting_signals_hold
+test_sprint4_mock.py::TestConfidenceEngine::test_regime_multiplier_applied
+test_sprint4_mock.py::TestConfidenceEngine::test_regime_multiplier_applied
+test_sprint4_mock.py::TestConfidenceEngine::test_signal_breakdown_calculation
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:53: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_multiple_signals_weighted_average
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:563: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_multiple_signals_weighted_average
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:572: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_multiple_signals_weighted_average
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:581: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_conflicting_signals_hold
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:610: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_conflicting_signals_hold
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:619: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_regime_multiplier_applied
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:646: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_signal_breakdown_calculation
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:680: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+test_sprint4_mock.py::TestConfidenceEngine::test_signal_breakdown_calculation
+  d:\Projects\stock_recommendationssssss\test_sprint4_mock.py:689: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    detected_at=datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+---------- coverage: platform win32, python 3.12.6-final-0 -----------
+Name                                    Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------
+ai_orchestrator.py                        171    171     0%   14-350
+common\__init__.py                          6      0   100%
+common\base_service.py                     15      2    87%   15, 18
+common\cache.py                           103    103     0%   3-211
+common\config.py                           33      5    85%   35, 52, 60, 79, 88
+common\database.py                         12      4    67%   23-27
+common\exceptions.py                       20      0   100%
+common\indicators.py                      130     24    82%   69, 105, 120, 140, 175, 190, 194-212, 233, 236, 243, 245
+common\logging.py                          24      5    79%   14, 16, 30-32
+common\metrics.py                          18      1    94%   44
+common\rate_limit.py                      115    115     0%   3-277
+common\repository.py                       23     13    43%   11-16, 19-24, 27
+common\retry.py                            22     22     0%   1-33
+common\signal_strength.py                  65     16    75%   36, 55, 80-95, 153, 156, 165-171, 175
+common\timezone.py                         56     56     0%   3-111
+common\validators.py                       27     27     0%   1-32
+conftest.py                                20      9    55%   10-13, 17-20, 24
+main.py                                    20     20     0%   1-41
+models.py                                 123      0   100%
+orchestrator.py                            30     30     0%   1-37
+run_sprint4_tests.py                       11     11     0%   4-24
+schemas.py                                 45     45     0%   1-52
+services\base_signal_service.py            30      1    97%   49
+services\breakout_service.py              101     28    72%   37-38, 65-90, 94-115, 119-125, 166-168, 199-201, 238, 247-255, 258
+services\confidence_engine_models.py       16      0   100%
+services\confidence_engine_service.py      82     80     2%   5-140
+services\momentum_service.py               75     13    83%   49-52, 74-78, 154-162, 198-199
+services\signal_repository.py              42     28    33%   18-30, 34-50, 59-69, 77-84, 88-100, 104-108
+services\volume_anomaly_service.py         57     10    82%   29-32, 65-66, 93-99
+test_api.py                                22     22     0%   1-26
+test_common.py                             78     78     0%   1-110
+test_e2e_pipeline.py                       99     99     0%   3-246
+test_sprint4_integration.py               203    203     0%   11-459
+test_sprint4_integration_robust.py        291    291     0%   12-669
+test_sprint4_mock.py                      392     31    92%   37, 68, 81, 98, 126-127, 364-367, 380-382, 413, 431-435, 472, 515, 770, 783-785, 802-803, 816-817, 830, 834
+test_sprint4_signals.py                   197    197     0%   3-434
+test_sprint5_component.py                 303    303     0%   10-744
+test_sprint5_risk_management.py           107    107     0%   3-243
+test_system_comprehensive.py              178    178     0%   3-398
+test_timezone_ratelimit.py                 82     82     0%   3-163
+---------------------------------------------------------------------
+TOTAL                                    3444   2430    29%
+Coverage HTML written to dir htmlcov
+
+=========================== short test summary info ===========================
+FAILED test_sprint4_mock.py::TestBreakoutService::test_metrics_collection - A...
+FAILED test_sprint4_mock.py::TestMomentumService::test_metrics_collection - A...
+FAILED test_sprint4_mock.py::TestVolumeAnomalyService::test_metrics_collection
+================= 3 failed, 22 passed, 592 warnings in 3.67s ==================

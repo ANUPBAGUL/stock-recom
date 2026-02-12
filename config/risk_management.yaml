@@ -1,0 +1,33 @@
+# Risk Management Configuration
+
+stop_loss:
+  atr_multiplier: 2.0
+  default_stop_loss_pct: 2.0
+  min_stop_loss_pct: 0.5
+  max_stop_loss_pct: 5.0
+
+reward_risk:
+  min_reward_to_risk: 1.5
+  target_reward_to_risk: 2.0
+
+position_sizing:
+  risk_per_trade_pct: 1.0
+  max_position_pct: 5.0
+
+daily_limits:
+  max_daily_loss_pct: 2.0
+  max_daily_loss_usd: 200
+
+no_trade_zones:
+  market_open_hour: 9
+  market_close_hour: 16
+  opening_minutes: 30
+  closing_minutes: 30
+  max_vix: 30
+
+restrictions:
+  min_confidence: 0.60
+  max_trades_per_day: 10
+  min_time_between_trades: 5
+
+portfolio_value: 10000

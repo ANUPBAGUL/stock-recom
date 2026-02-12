@@ -1,0 +1,59 @@
+# News Sentiment Service Configuration
+
+sentiment_extraction:
+  method: 'rule_based'
+  
+  positive_keywords:
+    - surge
+    - rally
+    - gain
+    - profit
+    - beat
+    - strong
+    - bullish
+    - upgrade
+    - outperform
+    - growth
+    - success
+  
+  negative_keywords:
+    - crash
+    - plunge
+    - loss
+    - miss
+    - weak
+    - bearish
+    - downgrade
+    - underperform
+    - decline
+    - failure
+    - risk
+
+signal_generation:
+  positive_threshold: 0.3
+  negative_threshold: -0.3
+  min_articles_for_signal: 3
+  min_confidence: 0.5
+
+impact_scoring:
+  sentiment_weight: 0.4
+  source_weight: 0.3
+  recency_weight: 0.2
+  relevance_weight: 0.1
+  
+  credible_sources:
+    - reuters
+    - bloomberg
+    - cnbc
+    - wsj
+    - ft
+
+analysis:
+  lookback_days: 7
+  update_frequency: 'hourly'
+  batch_size: 100
+
+filtering:
+  min_article_length: 50
+  exclude_sources: []
+  language: 'en'

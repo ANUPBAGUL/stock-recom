@@ -1,0 +1,30 @@
+# AI Analyzer Configuration
+
+trend_analysis:
+  lookback_days: 30
+  improvement_threshold: 0.05
+  decline_threshold: -0.05
+  confidence_multiplier: 10
+
+weight_adjustment:
+  max_increase: 0.05
+  max_decrease: 0.05
+  min_weight: 0.05
+  max_weight: 0.95
+
+anomaly_detection:
+  min_win_rate: 0.30
+  max_win_rate: 0.80
+  min_profit_factor: 0.50
+  max_profit_factor: 5.0
+  max_drawdown: 0.30
+
+recommendations:
+  min_confidence: 0.6
+  max_recommendations: 5
+
+reporting:
+  daily_report: true
+  alert_threshold: 'warning'
+
+historical_avg_performance: 0.5
