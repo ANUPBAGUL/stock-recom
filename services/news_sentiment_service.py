@@ -65,8 +65,10 @@ class NewsSentimentService(BaseService):
                 try:
                     impact = self.impact_scorer.score(item, sentiments[i])
                     news_items[i]['impact_score'] = impact
-                except:
+                    self.logger.debug(f"Impact score for {item.get('title', '')[:50]}: {impact:.3f}")
+                except Exception as e:
                     news_items[i]['impact_score'] = 0.5
+                    self.logger.error(f"Impact scoring failed: {e}")
             
             # Aggregate metrics
             positive = sum(1 for s in sentiments if s.get('type') == SentimentType.POSITIVE or str(s.get('type')) == 'SentimentType.POSITIVE')
@@ -74,7 +76,9 @@ class NewsSentimentService(BaseService):
             neutral = len(sentiments) - positive - negative
             
             avg_sentiment = sum(s.get('score', 0) for s in sentiments) / len(sentiments) if sentiments else 0
-            avg_impact = sum(item.get('impact_score', 0.5) for item in news_items) / len(news_items) if news_items else 0.5
+            impact_scores = [item.get('impact_score', 0.5) for item in news_items]
+            avg_impact = sum(impact_scores) / len(impact_scores) if impact_scores else 0.5
+            self.logger.debug(f"Aggregated avg_impact: {avg_impact:.3f} from {len(impact_scores)} scores")
             
             # Detect trend
             trend = self._detect_sentiment_trend(sentiments)

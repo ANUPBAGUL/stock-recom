@@ -1,35 +1,56 @@
-#!/usr/bin/env python3
-"""Check database status."""
-
+import sqlite3
+from datetime import datetime
 import os
-from sqlalchemy import create_engine, inspect
-from common.config import config
 
-db_file = 'stock_predictions.db'
+db_path = "stock_predictions.db"
 
-print('Database Status Check')
-print('=' * 50)
-
-# Check file
-if os.path.exists(db_file):
-    size = os.path.getsize(db_file)
-    print(f'File: {db_file}')
-    print(f'Size: {size} bytes')
-else:
-    print(f'File: {db_file} - NOT FOUND')
+if not os.path.exists(db_path):
+    print(f"Database not found at {db_path}")
     exit(1)
 
-# Check tables
-try:
-    engine = create_engine(config.DATABASE_URL)
-    inspector = inspect(engine)
-    tables = inspector.get_table_names()
+conn = sqlite3.connect(db_path)
+cursor = conn.cursor()
+
+cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+tables = cursor.fetchall()
+
+print("=" * 80)
+print("DATABASE DATA COLLECTION STATUS")
+print("=" * 80)
+print(f"Database: {db_path}")
+print(f"Checked at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+print()
+
+total_records = 0
+tables_with_data = 0
+
+for table in tables:
+    table_name = table[0]
+    cursor.execute(f"SELECT COUNT(*) FROM {table_name}")
+    count = cursor.fetchone()[0]
+    total_records += count
     
-    print(f'Tables: {len(tables)}')
-    if tables:
-        for table in sorted(tables):
-            print(f'  - {table}')
+    if count > 0:
+        tables_with_data += 1
+        status = "[HAS DATA]"
     else:
-        print('  No tables created')
-except Exception as e:
-    print(f'Error: {e}')
+        status = "[EMPTY]"
+    
+    print(f"{table_name:30} | {count:10,} records | {status}")
+
+print()
+print("=" * 80)
+print(f"Total Tables: {len(tables)}")
+print(f"Tables with Data: {tables_with_data}")
+print(f"Total Records: {total_records:,}")
+print()
+
+if total_records == 0:
+    print("[WARNING] NO DATA COLLECTED YET")
+    print("System is ready but hasn't started collecting data.")
+    print("Start the server to begin data collection during market hours.")
+else:
+    print("[OK] DATA COLLECTION ACTIVE")
+    print(f"{total_records:,} records collected across {tables_with_data} tables")
+
+conn.close()

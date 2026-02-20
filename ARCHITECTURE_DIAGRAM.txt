@@ -1,0 +1,345 @@
+================================================================================
+                    STOCK PREDICTION SYSTEM - ARCHITECTURE
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│                          FASTAPI APPLICATION                               │
+│                          (main.py)                                         │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                      LIFESPAN CONTEXT MANAGER                       │   │
+│  │                                                                     │   │
+│  │  Startup:                                                           │   │
+│  │  ├─ Create database tables                                         │   │
+│  │  ├─ Initialize PredictionPipeline                                  │   │
+│  │  ├─ Initialize IngestionService                                    │   │
+│  │  ├─ Start BackgroundScheduler                                      │   │
+│  │  └─ Schedule 3 jobs (every 60 minutes)                             │   │
+│  │                                                                     │   │
+│  │  Shutdown:                                                          │   │
+│  │  └─ Stop scheduler gracefully                                      │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                         API ROUTERS                                 │   │
+│  │                                                                     │   │
+│  │  ├─ Metrics Router (11 endpoints)                                  │   │
+│  │  │  ├─ /metrics/health                                             │   │
+│  │  │  ├─ /metrics/services                                           │   │
+│  │  │  ├─ /metrics/predictions                                        │   │
+│  │  │  ├─ /metrics/signals                                            │   │
+│  │  │  ├─ /metrics/performance                                        │   │
+│  │  │  ├─ /metrics/learning                                           │   │
+│  │  │  ├─ /metrics/risk                                               │   │
+│  │  │  ├─ /metrics/data-pipeline                                      │   │
+│  │  │  ├─ /metrics/prometheus                                         │   │
+│  │  │  ├─ /metrics/service/{name}                                     │   │
+│  │  │  └─ /metrics/test/*                                             │   │
+│  │  │                                                                 │   │
+│  │  ├─ News Router (8 endpoints)                                      │   │
+│  │  │  ├─ /api/news/all                                               │   │
+│  │  │  ├─ /api/news/recent                                            │   │
+│  │  │  ├─ /api/news/symbol/{symbol}                                   │   │
+│  │  │  ├─ /api/news/sentiment/{symbol}                                │   │
+│  │  │  ├─ /api/news/signals/latest                                    │   │
+│  │  │  ├─ /api/news/sources                                           │   │
+│  │  │  ├─ /api/news/stats                                             │   │
+│  │  │  └─ /api/news/signals/test                                      │   │
+│  │  │                                                                 │   │
+│  │  └─ System Endpoints (4 endpoints)                                 │   │
+│  │     ├─ GET / (root)                                                │   │
+│  │     ├─ GET /health                                                 │   │
+│  │     ├─ GET /status                                                 │   │
+│  │     ├─ GET /dashboards                                             │   │
+│  │     └─ GET /dashboards/{filename}                                  │   │
+│  │                                                                     │   │
+│  │  Prediction Endpoints (2 endpoints)                                │   │
+│  │  ├─ GET /api/predictions/{symbol}                                  │   │
+│  │  └─ POST /api/predictions/batch                                    │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│                      PREDICTION PIPELINE                                   │
+│                   (prediction_pipeline.py)                                 │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    SIGNAL SERVICES (Parallel)                       │   │
+│  │                                                                     │   │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐ │   │
+│  │  │ BreakoutService  │  │ MomentumService  │  │ VolumeService    │ │   │
+│  │  │                  │  │                  │  │                  │ │   │
+│  │  │ detect()         │  │ detect()         │  │ detect()         │ │   │
+│  │  │ ├─ Find highs    │  │ ├─ Calculate RSI │  │ ├─ Calc volume   │ │   │
+│  │  │ ├─ Find lows     │  │ ├─ Calculate     │  │ │   moving avg   │ │   │
+│  │  │ ├─ Cluster       │  │ │   MACD         │  │ ├─ Detect spikes │ │   │
+│  │  │ └─ Detect breaks │  │ ├─ Calculate ADX │  │ └─ Confirm with  │ │   │
+│  │  │                  │  │ └─ Detect        │  │    price move    │ │   │
+│  │  │ Output: Signal   │  │    momentum      │  │                  │ │   │
+│  │  │ (breakout)       │  │                  │  │ Output: Signal   │ │   │
+│  │  │                  │  │ Output: Signal   │  │ (volume_anomaly) │ │   │
+│  │  │                  │  │ (momentum)       │  │                  │ │   │
+│  │  └──────────────────┘  └──────────────────┘  └──────────────────┘ │   │
+│  │                                                                     │   │
+│  │  All signals stored in: signals table                              │   │
+│  │  Signal types: breakout, momentum, volume_anomaly, news            │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                    │                                        │
+│                                    ▼                                        │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    CONFIDENCE ENGINE                                │   │
+│  │              (confidence_engine_service.py)                         │   │
+│  │                                                                     │   │
+│  │  Input: 3 signals (breakout, momentum, volume)                     │   │
+│  │         Market regime (cached)                                     │   │
+│  │                                                                     │   │
+│  │  Process:                                                           │   │
+│  │  ├─ Score each signal (0.0 to 1.0)                                │   │
+│  │  ├─ Calculate weighted ensemble:                                   │   │
+│  │  │  ├─ Breakout: 40%                                               │   │
+│  │  │  ├─ Momentum: 35%                                               │   │
+│  │  │  └─ Volume: 25%                                                 │   │
+│  │  ├─ Apply regime multiplier                                        │   │
+│  │  ├─ Make decision (BUY/SELL/HOLD)                                  │   │
+│  │  └─ Generate explanation                                           │   │
+│  │                                                                     │   │
+│  │  Output: Prediction                                                │   │
+│  │  ├─ action: BUY/SELL/HOLD                                          │   │
+│  │  ├─ confidence: 0.0 to 1.0                                         │   │
+│  │  ├─ signal_breakdown: JSON with details                            │   │
+│  │  └─ reason: Human-readable explanation                             │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                    │                                        │
+│                                    ▼                                        │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    PREDICTIONS TABLE                                │   │
+│  │                                                                     │   │
+│  │  Stores final predictions with:                                    │   │
+│  │  ├─ symbol, action, confidence                                     │   │
+│  │  ├─ signal components (breakout, momentum, volume)                 │   │
+│  │  ├─ market regime info                                             │   │
+│  │  ├─ signal breakdown (JSON)                                        │   │
+│  │  └─ timestamp                                                      │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│                      BACKGROUND SCHEDULER                                  │
+│                   (APScheduler)                                            │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    JOB 1: INGESTION                                 │   │
+│  │                  (Every 60 minutes)                                 │   │
+│  │                                                                     │   │
+│  │  ├─ IngestionService.ingest_all_symbols()                          │   │
+│  │  │  ├─ Fetch NSE/BSE data (100 stocks)                             │   │
+│  │  │  ├─ Validate data quality                                       │   │
+│  │  │  ├─ Check idempotency                                           │   │
+│  │  │  └─ Batch insert into prices_raw                                │   │
+│  │  │                                                                 │   │
+│  │  └─ Output: prices_raw table updated                               │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    JOB 2: NEWS INGESTION                            │   │
+│  │                  (Every 60 minutes)                                 │   │
+│  │                                                                     │   │
+│  │  ├─ NewsIngestionService.ingest_all_symbols()                      │   │
+│  │  │  ├─ Fetch news from NewsAPI                                     │   │
+│  │  │  ├─ Match to Indian stocks                                      │   │
+│  │  │  ├─ Check idempotency                                           │   │
+│  │  │  └─ Store in news_raw                                           │   │
+│  │  │                                                                 │   │
+│  │  └─ Output: news_raw table updated                                 │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                 JOB 3: SIGNAL GENERATION                            │   │
+│  │                  (Every 60 minutes)                                 │   │
+│  │                                                                     │   │
+│  │  ├─ NewsSentimentService.analyze_news()                            │   │
+│  │  │  ├─ Analyze sentiment for each stock                            │   │
+│  │  │  ├─ Calculate impact scores                                     │   │
+│  │  │  ├─ Generate news signals                                       │   │
+│  │  │  └─ Store in news_sentiment, news_signal                        │   │
+│  │  │                                                                 │   │
+│  │  └─ Output: news_signal table updated                              │   │
+│  │                                                                     │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+│  Execution Conditions:                                                     │
+│  ├─ Only runs during market hours (9:15 AM - 3:30 PM IST)                 │
+│  ├─ Runs every 60 minutes                                                 │
+│  ├─ Errors logged to failed_jobs table                                    │
+│  └─ Automatic retry on failure                                            │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                             │
+│                         DATABASE LAYER                                     │
+│                      (SQLite / PostgreSQL)                                 │
+│                                                                             │
+│  ┌──────────────────────────────────────────────────────────────────────┐  │
+│  │                        CORE TABLES                                   │  │
+│  │                                                                      │  │
+│  │  prices_raw                  signals                                │  │
+│  │  ├─ symbol                   ├─ symbol                              │  │
+│  │  ├─ timestamp                ├─ signal_type                         │  │
+│  │  ├─ open, high, low, close   ├─ direction                           │  │
+│  │  ├─ volume                   ├─ strength                            │  │
+│  │  ├─ source                   ├─ reason                              │  │
+│  │  └─ idempotency_key          └─ signal_metadata (JSON)              │  │
+│  │                                                                      │  │
+│  │  market_regime               predictions                            │  │
+│  │  ├─ symbol                   ├─ symbol                              │  │
+│  │  ├─ regime                   ├─ action                              │  │
+│  │  ├─ trend_strength           ├─ confidence                          │  │
+│  │  ├─ volatility               ├─ signal components                   │  │
+│  │  ├─ support/resistance       ├─ regime info                         │  │
+│  │  ├─ sma_short/long           ├─ signal_breakdown (JSON)             │  │
+│  │  ├─ atr, adx                 └─ predicted_at                        │  │
+│  │  └─ detected_at                                                     │  │
+│  │                                                                      │  │
+│  │  news_raw                    news_sentiment                         │  │
+│  │  ├─ symbol                   ├─ symbol                              │  │
+│  │  ├─ company_name             ├─ period_start/end                    │  │
+│  │  ├─ title, description       ├─ sentiment stats                     │  │
+│  │  ├─ published_at             ├─ avg_sentiment                       │  │
+│  │  ├─ source                   ├─ sentiment_trend                     │  │
+│  │  ├─ sentiment                └─ avg_impact                          │  │
+│  │  └─ idempotency_key                                                 │  │
+│  │                                                                      │  │
+│  │  news_signal                 signal_performance                     │  │
+│  │  ├─ symbol                   ├─ signal_id                           │  │
+│  │  ├─ direction                ├─ symbol                              │  │
+│  │  ├─ strength                 ├─ predicted_direction                 │  │
+│  │  ├─ news_count               ├─ actual_price                        │  │
+│  │  ├─ avg_sentiment            ├─ outcome                             │  │
+│  │  └─ avg_impact               ├─ profit_loss                         │  │
+│  │                              └─ win (boolean)                       │  │
+│  │                                                                      │  │
+│  │  signal_weights              failed_jobs                            │  │
+│  │  ├─ version                  ├─ job_type                            │  │
+│  │  ├─ breakout_weight          ├─ symbol                              │  │
+│  │  ├─ momentum_weight          ├─ source                              │  │
+│  │  ├─ volume_weight            ├─ error_message                       │  │
+│  │  └─ performance_metrics      └─ failed_at                           │  │
+│  │                                                                      │  │
+│  │  Indexes:                                                            │  │
+│  │  ├─ (symbol, timestamp) - Fast lookups by symbol and time           │  │
+│  │  ├─ (symbol) - Fast lookups by symbol                               │  │
+│  │  ├─ (detected_at) - Fast lookups by time                            │  │
+│  │  └─ (published_at) - Fast lookups by publication time               │  │
+│  │                                                                      │  │
+│  └──────────────────────────────────────────────────────────────────────┘  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+                            DATA FLOW SUMMARY
+================================================================================
+
+REAL-TIME PIPELINE (Every 60 minutes during market hours):
+
+  Market Data (NSE/BSE)
+        │
+        ▼
+  IngestionService
+        │
+        ▼
+  prices_raw table
+        │
+        ├─────────────────────────────────────┐
+        │                                     │
+        ▼                                     ▼
+  BreakoutService              MomentumService
+        │                                     │
+        ├─────────────────────────────────────┤
+        │                                     │
+        ▼                                     ▼
+  VolumeService            MarketRegimeService
+        │                                     │
+        └─────────────────────────────────────┘
+                        │
+                        ▼
+                  signals table
+                        │
+                        ▼
+              ConfidenceEngine
+                        │
+                        ▼
+              predictions table
+                        │
+                        ▼
+                  API Endpoints
+                        │
+                        ▼
+                   Dashboards
+
+NEWS PIPELINE (Every 60 minutes):
+
+  NewsAPI
+        │
+        ▼
+  NewsIngestionService
+        │
+        ▼
+  news_raw table
+        │
+        ▼
+  NewsSentimentService
+        │
+        ├─────────────────────────┐
+        │                         │
+        ▼                         ▼
+  news_sentiment          news_signal table
+        │                         │
+        └─────────────────────────┘
+                        │
+                        ▼
+                  API Endpoints
+
+================================================================================
+                         SYSTEM CHARACTERISTICS
+================================================================================
+
+Architecture Pattern:    Modular Monolith
+Framework:              FastAPI
+Database:               SQLite (dev) / PostgreSQL (prod)
+Scheduler:              APScheduler
+Deployment:             Docker
+Services:               8 independent services
+API Endpoints:          31 total
+Database Tables:        11 tables
+Indexes:                10 strategic indexes
+
+Performance:
+├─ Signal detection:    < 1 second per symbol
+├─ Batch predictions:   < 1 minute for 100 symbols
+├─ API response:        < 200ms
+├─ Database queries:    < 100ms (with indexes)
+└─ Memory usage:        ~500MB baseline
+
+Reliability:
+├─ Error handling:      Comprehensive with retry logic
+├─ Data validation:     Idempotency checks
+├─ Graceful degradation: Fallback to HOLD on errors
+├─ Audit trail:         All decisions logged
+└─ Recovery:            Automatic retry on failure
+
+================================================================================

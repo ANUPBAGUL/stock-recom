@@ -1,0 +1,117 @@
+QUICK REFERENCE: NEWS SENTIMENT SERVICE STOCK MATCHING
+======================================================
+
+HOW IT WORKS
+============
+
+1. INGESTION
+   Symbol 'RELIANCE' 
+   -> Mapped to 'Reliance Industries'
+   -> NewsAPI query
+   -> 50 articles fetched
+   -> Tagged with symbol 'RELIANCE'
+   -> Stored in news_raw table
+
+2. SENTIMENT ANALYSIS
+   Query: SELECT * FROM news_raw WHERE symbol = 'RELIANCE'
+   -> Extract sentiment from each article
+   -> Score impact of each article
+   -> Aggregate: count positive/negative/neutral, avg sentiment, avg impact
+   -> Store in news_sentiment table
+
+3. SIGNAL GENERATION
+   Query: SELECT * FROM news_sentiment WHERE symbol = 'RELIANCE'
+   -> Determine direction (BUY/SELL/HOLD)
+   -> Calculate strength
+   -> Store in news_signal table
+
+
+CURRENT STATUS
+==============
+
+Database:
+  news_raw:       308 articles (8 stocks)
+  news_sentiment: 8 records (8 stocks)
+  news_signal:    8 records (8 stocks)
+
+Article Distribution:
+  WIPRO:    50 articles
+  RELIANCE: 50 articles
+  INFY:     49 articles
+  HDFC:     48 articles
+  MARUTI:   47 articles
+  TCS:      35 articles
+  LT:       26 articles
+  SBIN:     3 articles
+
+Signals Generated:
+  RELIANCE: BUY  (strength: 0.557)
+  INFY:     SELL (strength: 0.596)
+  LT:       BUY  (strength: 0.593)
+  SBIN:     SELL (strength: 0.680)
+  TCS:      SELL (strength: 0.567)
+  WIPRO:    HOLD (strength: 0.481)
+  HDFC:     HOLD (strength: 0.494)
+  MARUTI:   HOLD (strength: 0.529)
+
+
+CRITICAL ISSUES
+================
+
+1. INCOMPLETE COMPANY NAME MAPPING
+   Missing: SBIN, BAJAJFINSV
+   Result: SBIN has only 3 articles vs 50 for others
+
+2. IMPACT SCORES NOT CALCULATED
+   All news_sentiment records show avg_impact = 0.500 (exactly)
+   Should vary based on article quality, source, recency
+
+3. SYMBOL MATCHING FRAGILE
+   Searches for stock symbol in article text
+   Fails for symbols that don't appear in text
+   Example: 'sbin' won't appear in "State Bank of India Q3 Results"
+
+
+FILES INVOLVED
+==============
+
+Ingestion:
+  - services/ingestion/news_service.py
+  - services/ingestion/sources/newsapi_adapter.py
+
+Sentiment Analysis:
+  - services/news_sentiment_service.py
+  - services/news_sentiment_repository.py
+  - services/news_sentiment_extractors_sentiment.py (not provided)
+  - services/news_sentiment_extractors_impact.py
+
+Database:
+  - models.py (NewsRaw, NewsSentiment, NewsSignal tables)
+
+
+RECOMMENDATIONS
+================
+
+1. Fix symbol matching to use company names instead of symbols
+2. Expand company name mapping for all stocks
+3. Debug impact score calculation (why all 0.500?)
+4. Document sentiment extraction method
+5. Add cross-symbol filtering to verify article relevance
+
+
+VERIFICATION QUERIES
+====================
+
+Check article distribution:
+  SELECT symbol, COUNT(*) FROM news_raw GROUP BY symbol ORDER BY COUNT(*) DESC
+
+Check sentiment analysis:
+  SELECT symbol, COUNT(*), AVG(avg_sentiment), AVG(avg_impact) 
+  FROM news_sentiment GROUP BY symbol
+
+Check signals:
+  SELECT symbol, direction, COUNT(*), AVG(strength) 
+  FROM news_signal GROUP BY symbol, direction
+
+Check impact scores:
+  SELECT DISTINCT avg_impact FROM news_sentiment

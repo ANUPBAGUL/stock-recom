@@ -1,80 +1,105 @@
-"""BSE (Bombay Stock Exchange) data adapter."""
+"""BSE (Bombay Stock Exchange) direct API adapter."""
 
-import requests
 from datetime import datetime
-from common.logging import get_logger
+from .base import BaseDataSourceAdapter, PriceData, PriceCandle
+import requests
 
-logger = get_logger(__name__)
 
-class BSEAdapter:
-    """Adapter for BSE API."""
+class BSEAdapter(BaseDataSourceAdapter):
+    """BSE direct API adapter for Indian stock market data."""
     
-    BASE_URL = "https://www.bseindia.com/api/quote"
+    BASE_URL = "https://www.bseindia.com/api"
     
     def __init__(self, config: dict):
-        self.config = config
-        self.timeout = config.get('timeout', 10)
+        super().__init__(config)
+        self.session = requests.Session()
+        self.session.headers.update({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        })
     
-    def fetch_prices(self, symbol: str, start: datetime, end: datetime):
-        """Fetch price data from BSE."""
-        try:
-            bse_symbol = self._get_bse_code(symbol)
+    def fetch_prices(
+        self,
+        symbol: str,
+        start: datetime,
+        end: datetime
+    ) -> PriceData:
+        """Fetch prices from BSE.
+        
+        Args:
+            symbol: Stock symbol (e.g., 'RELIANCE.BO')
+            start: Start datetime
+            end: End datetime
             
-            response = requests.get(
-                f"{self.BASE_URL}?scripcode={bse_symbol}",
-                timeout=self.timeout
+        Returns:
+            PriceData with candles
+        """
+        try:
+            clean_symbol = symbol.replace('.BO', '')
+            
+            url = f"{self.BASE_URL}/quote-equity?symbol={clean_symbol}"
+            
+            response = self.session.get(
+                url,
+                timeout=self.config.get('timeout', 10)
             )
             response.raise_for_status()
             
             data = response.json()
-            candles = self._parse_response(data, symbol)
             
-            return {
-                'symbol': symbol,
-                'candles': candles,
-                'source': 'bse'
-            }
+            if 'pricebandupper' not in data:
+                raise Exception(f"No data returned for {symbol}")
             
-        except Exception as e:
-            logger.error(f"BSE fetch failed for {symbol}: {str(e)}")
-            raise
-    
-    def _get_bse_code(self, symbol: str) -> str:
-        """Convert symbol to BSE code."""
-        return symbol
-    
-    def _parse_response(self, data: dict, symbol: str) -> list:
-        """Parse BSE API response."""
-        candles = []
-        
-        try:
-            if 'data' in data:
-                record = data['data']
+            candles = []
+            
+            # BSE API returns current quote, fetch historical via alternative endpoint
+            hist_url = f"{self.BASE_URL}/historical-data?symbol={clean_symbol}&from={start.date()}&to={end.date()}"
+            
+            hist_response = self.session.get(
+                hist_url,
+                timeout=self.config.get('timeout', 10)
+            )
+            
+            if hist_response.status_code == 200:
+                hist_data = hist_response.json()
                 
-                candle = {
-                    'symbol': symbol,
-                    'timestamp': datetime.now(),
-                    'open': float(record.get('open', 0)),
-                    'high': float(record.get('high', 0)),
-                    'low': float(record.get('low', 0)),
-                    'close': float(record.get('close', 0)),
-                    'volume': int(record.get('volume', 0)),
-                    'source': 'bse'
-                }
-                candles.append(candle)
-        
+                for record in hist_data.get('data', []):
+                    try:
+                        timestamp = datetime.strptime(record['date'], '%d-%b-%Y')
+                        
+                        if start <= timestamp <= end:
+                            candles.append(PriceCandle(
+                                symbol=symbol,
+                                timestamp=timestamp,
+                                open=float(record['open']),
+                                high=float(record['high']),
+                                low=float(record['low']),
+                                close=float(record['close']),
+                                volume=int(record['volume']),
+                                source='bse'
+                            ))
+                    except (ValueError, KeyError):
+                        continue
+            
+            if not candles:
+                raise Exception(f"No valid candles for {symbol}")
+            
+            return PriceData(
+                symbol=symbol,
+                candles=candles,
+                source='bse',
+                fetched_at=datetime.utcnow()
+            )
+            
         except Exception as e:
-            logger.error(f"Failed to parse BSE response: {str(e)}")
-        
-        return candles
+            self.logger.error(f"BSE fetch failed for {symbol}: {e}")
+            raise Exception(f"BSE error: {e}")
     
     def test_connection(self) -> bool:
-        """Test BSE API connection."""
+        """Test BSE connection."""
         try:
-            response = requests.get(
-                f"{self.BASE_URL}?scripcode=500325",
-                timeout=5
-            )
+            url = f"{self.BASE_URL}/quote-equity?symbol=RELIANCE"
+            response = self.session.get(url, timeout=5)
             return response.status_code == 200
-        except:
+        except Exception as e:
+            self.logger.error(f"BSE connection test failed: {e}")
             return False

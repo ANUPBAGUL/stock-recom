@@ -1,19 +1,25 @@
-"""Pydantic models for data ingestion service."""
+"""Updated models with proper timezone handling."""
 
 from pydantic import BaseModel, Field, validator
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
+from typing import Optional
 
 
 class DataSource(str, Enum):
     """Data source types."""
-    ALPHA_VANTAGE = "alpha_vantage"
+    UPSTOX = "upstox"
+    ZERODHA_KITE = "zerodha_kite"
+    ANGEL_BROKING = "angel_broking"
+    NSE = "nse"
+    BSE = "bse"
     YAHOO_FINANCE = "yahoo_finance"
-    POLYGON = "polygon"
+    ALPHA_VANTAGE = "alpha_vantage"
+    FINNHUB = "finnhub"
 
 
 class PriceCandle(BaseModel):
-    """Single price candle."""
+    """Single price candle with UTC timezone."""
     symbol: str
     timestamp: datetime
     open: float = Field(gt=0)
@@ -22,7 +28,16 @@ class PriceCandle(BaseModel):
     close: float = Field(gt=0)
     volume: int = Field(ge=0)
     source: DataSource
-    idempotency_key: str | None = None
+    idempotency_key: Optional[str] = None
+    
+    @validator('timestamp', pre=True)
+    def ensure_utc(cls, v):
+        """Ensure timestamp is in UTC."""
+        if isinstance(v, datetime):
+            if v.tzinfo is None:
+                return v.replace(tzinfo=timezone.utc)
+            return v.astimezone(timezone.utc)
+        return v
     
     @validator('high')
     def high_gte_low(cls, v, values):
@@ -44,6 +59,15 @@ class PriceData(BaseModel):
     candles: list[PriceCandle]
     source: DataSource
     fetched_at: datetime
+    
+    @validator('fetched_at', pre=True)
+    def ensure_fetched_at_utc(cls, v):
+        """Ensure fetched_at is in UTC."""
+        if isinstance(v, datetime):
+            if v.tzinfo is None:
+                return v.replace(tzinfo=timezone.utc)
+            return v.astimezone(timezone.utc)
+        return v
 
 
 class IngestionResult(BaseModel):

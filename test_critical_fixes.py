@@ -1,203 +1,150 @@
-"""Tests for critical fixes: IST timezone, error handling, transactions."""
+"""Test suite to verify all critical fixes."""
 
 import pytest
-from datetime import datetime, timezone, timedelta
-from unittest.mock import Mock, patch
-from common.timezone import get_ist_now, to_ist, format_ist, is_market_hours
-from common.exceptions import (
-    InsufficientDataError, ValidationError, APIError, 
-    DatabaseError, ConfigurationError
-)
-from common.repository import BaseRepository
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from models import Base, NewsRaw
+from datetime import datetime
+import sys
+import os
 
+sys.path.insert(0, os.path.dirname(__file__))
 
-class TestISTTimezone:
-    """Test IST timezone implementation."""
-    
-    def test_get_ist_now_returns_ist_timezone(self):
-        """Test get_ist_now returns IST timezone."""
-        now = get_ist_now()
-        assert now.tzinfo is not None
-        assert now.tzinfo.utcoffset(None) == timedelta(hours=5, minutes=30)
-    
-    def test_to_ist_converts_naive_datetime(self):
-        """Test to_ist converts naive datetime to IST."""
-        naive_dt = datetime(2024, 1, 15, 10, 30, 0)
-        ist_dt = to_ist(naive_dt)
-        assert ist_dt.tzinfo is not None
-        assert ist_dt.tzinfo.utcoffset(None) == timedelta(hours=5, minutes=30)
-    
-    def test_format_ist_returns_string(self):
-        """Test format_ist returns formatted string."""
-        now = get_ist_now()
-        formatted = format_ist(now)
-        assert isinstance(formatted, str)
-        assert "IST" in formatted
-        assert "-" in formatted  # Date separator
-    
-    def test_is_market_hours_weekday(self):
-        """Test is_market_hours during weekday market hours."""
-        # Monday 10:30 IST
-        market_time = datetime(2024, 1, 15, 10, 30, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-        assert is_market_hours(market_time) is True
-    
-    def test_is_market_hours_before_open(self):
-        """Test is_market_hours before market open."""
-        # Monday 08:00 IST (before 09:15)
-        before_open = datetime(2024, 1, 15, 8, 0, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-        assert is_market_hours(before_open) is False
-    
-    def test_is_market_hours_after_close(self):
-        """Test is_market_hours after market close."""
-        # Monday 16:00 IST (after 15:30)
-        after_close = datetime(2024, 1, 15, 16, 0, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-        assert is_market_hours(after_close) is False
-    
-    def test_is_market_hours_weekend(self):
-        """Test is_market_hours on weekend."""
-        # Saturday 10:30 IST
-        weekend = datetime(2024, 1, 13, 10, 30, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-        assert is_market_hours(weekend) is False
+# Use in-memory SQLite for testing
+TEST_DATABASE_URL = "sqlite:///:memory:"
 
-
-class TestCustomExceptions:
-    """Test custom exception hierarchy."""
+@pytest.fixture
+def test_db():
+    """Create test database."""
+    engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     
-    def test_insufficient_data_error(self):
-        """Test InsufficientDataError."""
-        with pytest.raises(InsufficientDataError):
-            raise InsufficientDataError("Need 50 candles, got 10")
-    
-    def test_validation_error(self):
-        """Test ValidationError."""
-        with pytest.raises(ValidationError):
-            raise ValidationError("Invalid data format")
-    
-    def test_api_error(self):
-        """Test APIError."""
-        with pytest.raises(APIError):
-            raise APIError("API request failed")
-    
-    def test_database_error(self):
-        """Test DatabaseError."""
-        with pytest.raises(DatabaseError):
-            raise DatabaseError("Database connection failed")
-    
-    def test_configuration_error(self):
-        """Test ConfigurationError."""
-        with pytest.raises(ConfigurationError):
-            raise ConfigurationError("Invalid configuration")
-    
-    def test_exception_inheritance(self):
-        """Test exception inheritance chain."""
+    def override_get_db():
+        db = TestingSessionLocal()
         try:
-            raise InsufficientDataError("Test")
-        except Exception as e:
-            assert isinstance(e, InsufficientDataError)
+            yield db
+        finally:
+            db.close()
+    
+    return override_get_db, engine
 
+@pytest.fixture
+def client(test_db):
+    """Create test client."""
+    from main import app
+    from common.database import get_db
+    
+    override_get_db, engine = test_db
+    app.dependency_overrides[get_db] = override_get_db
+    
+    with TestClient(app) as client:
+        yield client
+    
+    app.dependency_overrides.clear()
 
-class TestBaseRepository:
-    """Test BaseRepository transaction management."""
-    
-    @pytest.fixture
-    def mock_db(self):
-        """Create mock database session."""
-        return Mock()
-    
-    @pytest.fixture
-    def repo(self, mock_db):
-        """Create repository instance."""
-        return BaseRepository(mock_db)
-    
-    def test_transaction_commit_on_success(self, repo, mock_db):
-        """Test transaction commits on success."""
-        with repo.transaction():
-            pass
-        
-        mock_db.commit.assert_called_once()
-        mock_db.rollback.assert_not_called()
-    
-    def test_transaction_rollback_on_error(self, repo, mock_db):
-        """Test transaction rolls back on error."""
-        try:
-            with repo.transaction():
-                raise ValueError("Test error")
-        except ValueError:
-            pass
-        
-        mock_db.rollback.assert_called_once()
-        mock_db.commit.assert_not_called()
-    
-    def test_health_check_success(self, repo, mock_db):
-        """Test health check returns True on success."""
-        mock_db.execute.return_value = True
-        assert repo.health_check() is True
-    
-    def test_health_check_failure(self, repo, mock_db):
-        """Test health check returns False on failure."""
-        mock_db.execute.side_effect = Exception("Connection failed")
-        assert repo.health_check() is False
+def test_health_check(client):
+    """Test health check endpoint."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] == True
+    assert "status" in data
 
+def test_root_endpoint(client):
+    """Test root endpoint."""
+    response = client.get("/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] == True
+    assert "endpoints" in data
 
-class TestErrorHandlingPatterns:
-    """Test error handling patterns in services."""
-    
-    def test_insufficient_data_caught(self):
-        """Test InsufficientDataError is caught properly."""
-        try:
-            raise InsufficientDataError("Need 50 candles, got 10")
-        except InsufficientDataError as e:
-            assert "50 candles" in str(e)
-    
-    def test_validation_error_caught(self):
-        """Test ValidationError is caught properly."""
-        try:
-            raise ValidationError("Invalid data")
-        except ValidationError as e:
-            assert "Invalid" in str(e)
-    
-    def test_generic_exception_not_caught(self):
-        """Test generic exceptions are not silently caught."""
-        with pytest.raises(RuntimeError):
-            try:
-                raise RuntimeError("Unexpected error")
-            except InsufficientDataError:
-                pass
-            except ValidationError:
-                pass
-            # RuntimeError should propagate
-            raise
+def test_prediction_invalid_symbol(client):
+    """Test prediction with invalid symbol."""
+    response = client.get("/api/predictions/")
+    assert response.status_code == 404  # Empty symbol
 
+def test_prediction_long_symbol(client):
+    """Test prediction with too-long symbol."""
+    response = client.get("/api/predictions/VERYLONGSYMBOLNAME")
+    assert response.status_code == 400
 
-class TestTimezoneIntegration:
-    """Test timezone integration with services."""
-    
-    def test_signal_uses_ist_timestamp(self):
-        """Test signals use IST timestamps."""
-        from services.base_signal_service import Signal, SignalDirection
-        
-        signal = Signal(
-            symbol="AAPL",
-            signal_type="breakout",
-            direction=SignalDirection.BUY,
-            strength=0.75,
-            reason="Test signal"
-        )
-        
-        assert signal.detected_at.tzinfo is not None
-        assert signal.detected_at.tzinfo.utcoffset(None) == timedelta(hours=5, minutes=30)
-    
-    def test_orchestrator_uses_ist_time(self):
-        """Test orchestrator uses IST time for execution."""
-        from orchestrator_pipeline import PredictionPipeline
-        
-        mock_db = Mock()
-        config = {}
-        
-        # This should not raise an error
-        pipeline = PredictionPipeline(mock_db, config)
-        assert pipeline is not None
+def test_batch_predictions_empty(client):
+    """Test batch predictions with empty list."""
+    response = client.post("/api/predictions/batch", json=[])
+    assert response.status_code == 400
 
+def test_batch_predictions_too_many(client):
+    """Test batch predictions with too many symbols."""
+    symbols = [f"SYM{i}" for i in range(101)]
+    response = client.post("/api/predictions/batch", json=symbols)
+    assert response.status_code == 400
+
+def test_news_all_endpoint(client, test_db):
+    """Test news all endpoint."""
+    override_get_db, engine = test_db
+    
+    # Add test data
+    db = next(override_get_db())
+    news = NewsRaw(
+        symbol="TEST",
+        title="Test News",
+        published_at=datetime.utcnow(),
+        source="Test Source"
+    )
+    db.add(news)
+    db.commit()
+    db.close()
+    
+    response = client.get("/api/news/all")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] == True
+    assert "total" in data
+    assert "news" in data
+
+def test_news_pagination(client):
+    """Test news pagination."""
+    response = client.get("/api/news/all?limit=10&offset=0")
+    assert response.status_code == 200
+    data = response.json()
+    assert "limit" in data
+    assert "offset" in data
+
+def test_news_invalid_limit(client):
+    """Test news with invalid limit."""
+    response = client.get("/api/news/all?limit=101")
+    assert response.status_code == 400
+
+def test_news_symbol_validation(client):
+    """Test news symbol validation."""
+    response = client.get("/api/news/symbol/VERYLONGSYMBOLNAME")
+    assert response.status_code == 400
+
+def test_status_endpoint(client):
+    """Test status endpoint."""
+    response = client.get("/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] == True
+    assert "scheduler" in data
+    assert "pipeline" in data
+
+def test_response_format_consistency(client):
+    """Test that all responses have consistent format."""
+    endpoints = [
+        "/",
+        "/health",
+        "/status",
+        "/dashboards"
+    ]
+    
+    for endpoint in endpoints:
+        response = client.get(endpoint)
+        assert response.status_code == 200
+        data = response.json()
+        assert "success" in data, f"Missing 'success' in {endpoint}"
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

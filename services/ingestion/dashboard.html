@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Ingestion Service - Monitoring Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #1e293b;
+            padding-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #60a5fa;
+        }
+        
+        .timestamp {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #cbd5e1;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-healthy {
+            background: #10b981;
+        }
+        
+        .status-warning {
+            background: #f59e0b;
+        }
+        
+        .status-error {
+            background: #ef4444;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            color: #94a3b8;
+        }
+        
+        .metric-value {
+            font-weight: 600;
+            color: #60a5fa;
+        }
+        
+        .source-list {
+            list-style: none;
+        }
+        
+        .source-item {
+            padding: 12px;
+            background: #0f172a;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .source-name {
+            font-weight: 500;
+        }
+        
+        .source-status {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
+        }
+        
+        .alert-critical {
+            background: #7f1d1d;
+            border-left-color: #ef4444;
+        }
+        
+        .alert-high {
+            background: #7c2d12;
+            border-left-color: #f97316;
+        }
+        
+        .alert-medium {
+            background: #78350f;
+            border-left-color: #f59e0b;
+        }
+        
+        .alert-low {
+            background: #1e3a8a;
+            border-left-color: #3b82f6;
+        }
+        
+        .alert-message {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        .alert-time {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #10b981;
+            transition: width 0.3s ease;
+        }
+        
+        .refresh-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .refresh-btn:hover {
+            background: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Data Ingestion Service - Monitoring Dashboard</h1>
+            <div class="timestamp">Last updated: <span id="timestamp">--:--:--</span></div>
+            <button class="refresh-btn" onclick="refreshDashboard()">🔄 Refresh</button>
+        </header>
+        
+        <!-- Service Health -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-title">
+                    <span class="status-indicator status-healthy"></span>
+                    Service Health
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Overall Status</span>
+                    <span class="metric-value" id="service-status">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Uptime</span>
+                    <span class="metric-value" id="uptime">--</span>
+                </div>
+            </div>
+            
+            <!-- Data Metrics -->
+            <div class="card">
+                <div class="card-title">📈 Data Metrics</div>
+                <div class="metric">
+                    <span class="metric-label">Candles Ingested</span>
+                    <span class="metric-value" id="candles-ingested">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Duplicates Detected</span>
+                    <span class="metric-value" id="duplicates">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Batch Throughput</span>
+                    <span class="metric-value" id="throughput">--</span>
+                </div>
+            </div>
+            
+            <!-- Error Metrics -->
+            <div class="card">
+                <div class="card-title">⚠️ Error Metrics</div>
+                <div class="metric">
+                    <span class="metric-label">Fetch Errors</span>
+                    <span class="metric-value" id="fetch-errors">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Validation Errors</span>
+                    <span class="metric-value" id="validation-errors">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Rate Limit Hits</span>
+                    <span class="metric-value" id="rate-limit-hits">--</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Source Status -->
+        <div class="card" style="margin-bottom: 30px;">
+            <div class="card-title">🔌 Data Source Status</div>
+            <ul class="source-list" id="source-list">
+                <li class="source-item">
+                    <span class="source-name">Loading...</span>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- Circuit Breakers -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-title">🔌 Circuit Breakers</div>
+                <div id="circuit-breakers">
+                    <div class="metric">
+                        <span class="metric-label">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Rate Limiters -->
+            <div class="card">
+                <div class="card-title">⏱️ Rate Limiters</div>
+                <div id="rate-limiters">
+                    <div class="metric">
+                        <span class="metric-label">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alerts -->
+        <div class="card" style="margin-top: 30px;">
+            <div class="card-title">🚨 Active Alerts</div>
+            <div id="alerts">
+                <div style="color: #94a3b8; text-align: center; padding: 20px;">
+                    No active alerts
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('timestamp').textContent = now.toLocaleTimeString();
+        }
+        
+        function refreshDashboard() {
+            updateTimestamp();
+            // In a real implementation, this would fetch data from the API
+            console.log('Dashboard refreshed');
+        }
+        
+        // Update timestamp on load and every second
+        updateTimestamp();
+        setInterval(updateTimestamp, 1000);
+        
+        // Initial refresh
+        refreshDashboard();
+    </script>
+</body>
+</html>

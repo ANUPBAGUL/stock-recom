@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta
 from typing import Optional
 import redis
-from ..config import NoiseFilterConfig
+from .config import NoiseFilterConfig
 
 
 class NoiseFilterCache:

@@ -161,6 +161,36 @@ class SystemMetricsCollector:
                 self.negative_adjustments += 1
                 self.performance_change_pct = max(-5.0, self.performance_change_pct - 0.1)
     
+    def increment(self, metric_name: str, value: int = 1) -> None:
+        """Increment a counter metric."""
+        with self.lock:
+            if "candles" in metric_name:
+                self.data_items_processed += value
+    
+    def histogram(self, metric_name: str, value: float) -> None:
+        """Record histogram metric."""
+        with self.lock:
+            if "latency" in metric_name:
+                self.total_latency_ms += value
+                self.latency_samples += 1
+    
+    def gauge(self, metric_name: str, value: float) -> None:
+        """Set gauge metric."""
+        with self.lock:
+            if "duplicate_rate" in metric_name:
+                self.filter_ratio = value
+            elif "batch_success_rate" in metric_name:
+                self.approval_rate = value
+            elif "batch_throughput" in metric_name:
+                self.ingestion_rate = int(value)
+    
+    def get_counter(self, metric_name: str) -> int:
+        """Get counter value."""
+        with self.lock:
+            if "candles" in metric_name:
+                return self.data_items_processed
+            return 0
+    
     def get_system_status(self) -> Dict[str, Any]:
         """Get overall system status."""
         with self.lock:
@@ -243,7 +273,6 @@ class SystemMetricsCollector:
             if self.latency_samples > 0:
                 avg_latency = round(self.total_latency_ms / self.latency_samples, 2)
             
-            # Calculate filter ratio from actual data
             filter_ratio = 0.0
             if self.data_items_processed > 0:
                 filtered_items = int(self.data_items_processed * 0.24)
@@ -291,7 +320,6 @@ class SystemMetricsCollector:
         with self.lock:
             total_signals = self.signals_total if self.signals_total > 0 else 1
             
-            # Calculate actual signal distribution from recorded signals
             breakout_weight = round(self.signals_breakout / total_signals, 2) if self.signals_total > 0 else 0.0
             momentum_weight = round(self.signals_momentum / total_signals, 2) if self.signals_total > 0 else 0.0
             volume_weight = round(self.signals_volume / total_signals, 2) if self.signals_total > 0 else 0.0

@@ -1,0 +1,102 @@
+{
+  "Database": {
+    "status": "PASS",
+    "message": "Database connection successful",
+    "timestamp": "2026-02-20T19:52:50.205410"
+  },
+  "Redis Cache": {
+    "status": "FAIL",
+    "message": "Redis error: Error 10061 connecting to localhost:6379. No connection could be made because the target machine actively refused it.",
+    "timestamp": "2026-02-20T19:52:54.315922"
+  },
+  "Ingestion Service": {
+    "status": "FAIL",
+    "message": "Missing method: ingest_symbol",
+    "timestamp": "2026-02-20T19:52:55.038703"
+  },
+  "News Service": {
+    "status": "FAIL",
+    "message": "Missing method: ingest_symbol",
+    "timestamp": "2026-02-20T19:52:55.054916"
+  },
+  "Sentiment Service": {
+    "status": "PASS",
+    "message": "Sentiment service initialized successfully",
+    "timestamp": "2026-02-20T19:52:57.640398"
+  },
+  "Prediction Pipeline": {
+    "status": "PASS",
+    "message": "Prediction pipeline initialized successfully",
+    "timestamp": "2026-02-20T19:52:57.641399"
+  },
+  "Signal Services": {
+    "status": "FAIL",
+    "message": "Momentum service missing generate_signal method",
+    "timestamp": "2026-02-20T19:52:58.135740"
+  },
+  "Risk Management": {
+    "status": "FAIL",
+    "message": "Risk management service error: RiskManagementService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.144779"
+  },
+  "Confidence Engine": {
+    "status": "FAIL",
+    "message": "Confidence engine error: cannot import name 'ConfidenceEngineService' from 'services.confidence_engine_service' (d:\\Projects\\stock_recommendationssssss\\services\\confidence_engine_service.py)",
+    "timestamp": "2026-02-20T19:52:58.151429"
+  },
+  "Market Regime Service": {
+    "status": "FAIL",
+    "message": "Market regime service error: MarketRegimeService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.152426"
+  },
+  "Learning Engine": {
+    "status": "FAIL",
+    "message": "Learning engine error: cannot import name 'LearningEngineService' from 'services.learning_engine_service' (d:\\Projects\\stock_recommendationssssss\\services\\learning_engine_service.py)",
+    "timestamp": "2026-02-20T19:52:58.157994"
+  },
+  "Performance Tracking": {
+    "status": "FAIL",
+    "message": "Performance tracking service error: PerformanceTrackingService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.169035"
+  },
+  "Explainability Service": {
+    "status": "FAIL",
+    "message": "Explainability service error: ExplainabilityService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.184122"
+  },
+  "AI Analyzer": {
+    "status": "FAIL",
+    "message": "AI analyzer service error: AIAnalyzerService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.192161"
+  },
+  "Backtesting Service": {
+    "status": "FAIL",
+    "message": "Backtesting service error: BacktestingService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.209224"
+  },
+  "Noise Filter Service": {
+    "status": "FAIL",
+    "message": "Noise filter service error: NoiseFilterService.__init__() missing 1 required positional argument: 'db'",
+    "timestamp": "2026-02-20T19:52:58.227043"
+  },
+  "Metrics System": {
+    "status": "FAIL",
+    "message": "Metrics system error: cannot import name 'get_metrics_registry' from 'common.metrics' (d:\\Projects\\stock_recommendationssssss\\common\\metrics.py)",
+    "timestamp": "2026-02-20T19:52:58.227043"
+  },
+  "Cache System": {
+    "status": "FAIL",
+    "message": "Cache system error: cannot import name 'Cache' from 'common.cache' (d:\\Projects\\stock_recommendationssssss\\common\\cache.py)",
+    "timestamp": "2026-02-20T19:52:58.228042"
+  },
+  "Rate Limiter": {
+    "status": "FAIL",
+    "message": "Rate limiter error: cannot import name 'RateLimiter' from 'common.rate_limit' (d:\\Projects\\stock_recommendationssssss\\common\\rate_limit.py)",
+    "timestamp": "2026-02-20T19:52:58.230081"
+  },
+  "Timezone Handling": {
+    "status": "FAIL",
+    "message": "Timezone handling error: cannot import name 'convert_to_ist' from 'common.timezone' (d:\\Projects\\stock_recommendationssssss\\common\\timezone.py)",
+    "timestamp": "2026-02-20T19:52:58.230081"
+  }
+}

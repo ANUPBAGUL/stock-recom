@@ -188,6 +188,17 @@ class BacktestingService(BaseService):
         self.metrics_calc = PerformanceCalculator(config)
         self.validator = ValidationEngine(config)
     
+    def backtest(
+        self,
+        symbol: str,
+        start_date: datetime,
+        end_date: datetime,
+        weights: dict | None = None,
+        name: str | None = None
+    ) -> BacktestResult | None:
+        """Wrapper for run_backtest."""
+        return self.run_backtest(symbol, start_date, end_date, weights, name)
+    
     def run_backtest(
         self,
         symbol: str,

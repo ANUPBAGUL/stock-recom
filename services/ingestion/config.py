@@ -7,19 +7,20 @@ from dataclasses import dataclass, field
 class IngestionConfig:
     """Configuration for ingestion service."""
     
-    # Alpha Vantage
-    alpha_vantage: dict = field(default_factory=lambda: {
+    # Primary source
+    zerodha_kite: dict = field(default_factory=lambda: {
         'api_key': '',
+        'access_token': '',
         'timeout': 10,
     })
     
-    # Yahoo Finance
+    # Fallback source
     yahoo: dict = field(default_factory=lambda: {
         'timeout': 10,
     })
     
     # Parallel processing
-    parallel_workers: int = 4
+    parallel_workers: int = 2
     
     # Batch settings
     batch_size: int = 10
@@ -28,18 +29,16 @@ class IngestionConfig:
     max_retry_attempts: int = 3
     retry_backoff_multiplier: float = 2.0
     
-    # Circuit breaker
-    circuit_breaker_threshold: int = 5
-    circuit_breaker_timeout: int = 60
-    
-    # Rate limiting
-    rate_limit_calls: dict = field(default_factory=lambda: {
-        'alpha_vantage': 5,
-        'yahoo_finance': 2000,
+    # Circuit breaker per source
+    circuit_breaker_config: dict = field(default_factory=lambda: {
+        'zerodha_kite': {'failure_threshold': 5, 'timeout': 60},
+        'yahoo_finance': {'failure_threshold': 5, 'timeout': 60},
     })
-    rate_limit_period: dict = field(default_factory=lambda: {
-        'alpha_vantage': 60,
-        'yahoo_finance': 3600,
+    
+    # Rate limiter per source
+    rate_limiter_config: dict = field(default_factory=lambda: {
+        'zerodha_kite': {'calls': 180, 'period': 60},
+        'yahoo_finance': {'calls': 2000, 'period': 3600},
     })
     
     # Data validation

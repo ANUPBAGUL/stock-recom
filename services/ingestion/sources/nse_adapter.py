@@ -1,81 +1,105 @@
-"""NSE (National Stock Exchange) data adapter."""
+"""NSE (National Stock Exchange) direct API adapter."""
 
-import requests
 from datetime import datetime
-from common.logging import get_logger
+from .base import BaseDataSourceAdapter, PriceData, PriceCandle
+import requests
 
-logger = get_logger(__name__)
 
-class NSEAdapter:
-    """Adapter for NSE API."""
+class NSEAdapter(BaseDataSourceAdapter):
+    """NSE direct API adapter for Indian stock market data."""
     
-    BASE_URL = "https://www.nseindia.com/api/quote-equity"
+    BASE_URL = "https://www.nseindia.com/api"
     
     def __init__(self, config: dict):
-        self.config = config
-        self.timeout = config.get('timeout', 10)
-        self.headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
-        }
+        super().__init__(config)
+        self.session = requests.Session()
+        self.session.headers.update({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        })
     
-    def fetch_prices(self, symbol: str, start: datetime, end: datetime):
-        """Fetch price data from NSE."""
-        try:
-            nse_symbol = f"{symbol}.NS" if not symbol.endswith('.NS') else symbol
+    def fetch_prices(
+        self,
+        symbol: str,
+        start: datetime,
+        end: datetime
+    ) -> PriceData:
+        """Fetch prices from NSE.
+        
+        Args:
+            symbol: Stock symbol (e.g., 'RELIANCE.NS')
+            start: Start datetime
+            end: End datetime
             
-            response = requests.get(
-                f"{self.BASE_URL}?symbol={nse_symbol}",
-                headers=self.headers,
-                timeout=self.timeout
+        Returns:
+            PriceData with candles
+        """
+        try:
+            clean_symbol = symbol.replace('.NS', '')
+            
+            url = f"{self.BASE_URL}/quote-equity?symbol={clean_symbol}"
+            
+            response = self.session.get(
+                url,
+                timeout=self.config.get('timeout', 10)
             )
             response.raise_for_status()
             
             data = response.json()
-            candles = self._parse_response(data, symbol)
             
-            return {
-                'symbol': symbol,
-                'candles': candles,
-                'source': 'nse'
-            }
+            if 'pricebandupper' not in data:
+                raise Exception(f"No data returned for {symbol}")
             
-        except Exception as e:
-            logger.error(f"NSE fetch failed for {symbol}: {str(e)}")
-            raise
-    
-    def _parse_response(self, data: dict, symbol: str) -> list:
-        """Parse NSE API response."""
-        candles = []
-        
-        try:
-            if 'data' in data and len(data['data']) > 0:
-                record = data['data'][0]
+            candles = []
+            
+            # NSE API returns current quote, fetch historical via alternative endpoint
+            hist_url = f"{self.BASE_URL}/historical-data?symbol={clean_symbol}&from={start.date()}&to={end.date()}"
+            
+            hist_response = self.session.get(
+                hist_url,
+                timeout=self.config.get('timeout', 10)
+            )
+            
+            if hist_response.status_code == 200:
+                hist_data = hist_response.json()
                 
-                candle = {
-                    'symbol': symbol,
-                    'timestamp': datetime.now(),
-                    'open': float(record.get('open', 0)),
-                    'high': float(record.get('high', 0)),
-                    'low': float(record.get('low', 0)),
-                    'close': float(record.get('ltP', 0)),
-                    'volume': int(record.get('volume', 0)),
-                    'source': 'nse'
-                }
-                candles.append(candle)
-        
+                for record in hist_data.get('data', []):
+                    try:
+                        timestamp = datetime.strptime(record['date'], '%d-%b-%Y')
+                        
+                        if start <= timestamp <= end:
+                            candles.append(PriceCandle(
+                                symbol=symbol,
+                                timestamp=timestamp,
+                                open=float(record['open']),
+                                high=float(record['high']),
+                                low=float(record['low']),
+                                close=float(record['close']),
+                                volume=int(record['volume']),
+                                source='nse'
+                            ))
+                    except (ValueError, KeyError):
+                        continue
+            
+            if not candles:
+                raise Exception(f"No valid candles for {symbol}")
+            
+            return PriceData(
+                symbol=symbol,
+                candles=candles,
+                source='nse',
+                fetched_at=datetime.utcnow()
+            )
+            
         except Exception as e:
-            logger.error(f"Failed to parse NSE response: {str(e)}")
-        
-        return candles
+            self.logger.error(f"NSE fetch failed for {symbol}: {e}")
+            raise Exception(f"NSE error: {e}")
     
     def test_connection(self) -> bool:
-        """Test NSE API connection."""
+        """Test NSE connection."""
         try:
-            response = requests.get(
-                f"{self.BASE_URL}?symbol=RELIANCE.NS",
-                headers=self.headers,
-                timeout=5
-            )
+            url = f"{self.BASE_URL}/quote-equity?symbol=RELIANCE"
+            response = self.session.get(url, timeout=5)
             return response.status_code == 200
-        except:
+        except Exception as e:
+            self.logger.error(f"NSE connection test failed: {e}")
             return False

@@ -18,6 +18,10 @@ class PerformanceTrackingService(BaseService):
         self.metrics_collector = get_metrics_collector()
         self.holding_period_hours = config.get('tracking', {}).get('holding_period_hours', 24)
     
+    def track_prediction(self, prediction_id: int) -> PredictionOutcome | None:
+        """Wrapper for track_prediction_outcome."""
+        return self.track_prediction_outcome(prediction_id)
+    
     def track_prediction_outcome(self, prediction_id: int) -> PredictionOutcome | None:
         """Track outcome of a prediction."""
         try:

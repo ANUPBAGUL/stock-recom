@@ -1,6 +1,6 @@
-"""Data ingestion service."""
+"""Data ingestion service with comprehensive metrics."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
@@ -11,12 +11,12 @@ from common.market_hours import IndianMarketHours, IST_TIMEZONE, get_ist_now
 from services.system_metrics_collector import get_metrics_collector
 from .config import IngestionConfig
 from .repository import RawDataRepository
-from .sources.alpha_vantage import AlphaVantageAdapter
+from .metrics import IngestionMetrics
+from .sources.zerodha_kite import ZerodhaKiteAdapter
 from .sources.yahoo_finance import YahooFinanceAdapter
-from .sources.nse_adapter import NSEAdapter
-from .sources.bse_adapter import BSEAdapter
 from .circuit_breaker import CircuitBreaker
 from .rate_limiter import RateLimiter
+from models import PriceRaw
 
 
 class IngestionService(BaseService):
@@ -33,29 +33,42 @@ class IngestionService(BaseService):
         self.config = config
         self.repo = RawDataRepository(db)
         self.metrics_collector = get_metrics_collector()
+        self.metrics_handler = IngestionMetrics(self.metrics_collector)
         
-        # Initialize data sources (Indian market optimized)
+        # Initialize primary and fallback sources
         self.price_sources = {
-            'nse': NSEAdapter({}),
-            'bse': BSEAdapter({}),
+            'zerodha_kite': ZerodhaKiteAdapter(config.zerodha_kite),
             'yahoo_finance': YahooFinanceAdapter(config.yahoo),
+        }
+        
+        # Source priority
+        self.source_priority = {
+            'indian': ['zerodha_kite', 'yahoo_finance'],
+            'international': ['yahoo_finance'],
         }
         
         # Circuit breakers per source
         self.circuit_breakers = {
             source: CircuitBreaker(
-                failure_threshold=5,
-                timeout=60
+                failure_threshold=self.config.circuit_breaker_config.get(source, {}).get('failure_threshold', 5),
+                timeout=self.config.circuit_breaker_config.get(source, {}).get('timeout', 60)
             )
             for source in self.price_sources.keys()
         }
         
         # Rate limiters per source
         self.rate_limiters = {
-            'nse': RateLimiter(calls=100, period=60),
-            'bse': RateLimiter(calls=100, period=60),
-            'yahoo_finance': RateLimiter(calls=2000, period=3600),
+            source: RateLimiter(
+                calls=self.config.rate_limiter_config.get(source, {}).get('calls', 100),
+                period=self.config.rate_limiter_config.get(source, {}).get('period', 60)
+            )
+            for source in self.price_sources.keys()
         }
+        
+        # Health check cache
+        self._health_cache = {}
+        self._health_cache_time = 0
+        self._health_cache_ttl = 60
     
     def fetch_price_data_with_fallback(
         self,
@@ -67,56 +80,55 @@ class IngestionService(BaseService):
         
         Args:
             symbol: Stock symbol
-            start: Start datetime (default: 1 day ago)
-            end: End datetime (default: now)
+            start: Start datetime (default: 1 day ago, UTC)
+            end: End datetime (default: now, UTC)
             
         Returns:
             PriceData from first successful source
         """
         if start is None:
-            start = get_ist_now() - timedelta(days=1)
+            start = datetime.now(timezone.utc) - timedelta(days=1)
         if end is None:
-            end = get_ist_now()
+            end = datetime.now(timezone.utc)
         
-        # Enforce IST timezone
-        start = start.astimezone(IST_TIMEZONE)
-        end = end.astimezone(IST_TIMEZONE)
+        # Ensure UTC
+        start = start.astimezone(timezone.utc) if start.tzinfo else start.replace(tzinfo=timezone.utc)
+        end = end.astimezone(timezone.utc) if end.tzinfo else end.replace(tzinfo=timezone.utc)
         
-        # Check market hours
-        if not IndianMarketHours.is_market_hours(end):
+        # Check market hours (convert to IST for check)
+        ist_end = end.astimezone(IST_TIMEZONE)
+        if not IndianMarketHours.is_market_hours(ist_end):
             self.logger.warning(
                 "Outside market hours",
-                extra={"symbol": symbol, "time": end.isoformat()}
+                extra={"symbol": symbol, "time": ist_end.isoformat()}
             )
+        
+        # Determine if Indian or international stock
+        is_indian = symbol.endswith('.NS') or symbol.endswith('.BO')
+        source_order = self.source_priority['indian'] if is_indian else self.source_priority['international']
         
         last_error = None
         
-        # Determine source order based on symbol
-        if self._is_indian_stock(symbol):
-            source_order = ['nse', 'bse', 'yahoo_finance']
-        else:
-            source_order = ['yahoo_finance']
-        
-        # Try sources in priority order
         for source_name in source_order:
             try:
-                # Check circuit breaker
                 if self.circuit_breakers[source_name].is_open():
+                    self.metrics_handler.record_circuit_breaker_open(source_name)
                     self.logger.warning(
                         f"Circuit breaker open for {source_name}",
                         extra={"symbol": symbol}
                     )
                     continue
                 
-                # Check rate limit
                 if not self.rate_limiters[source_name].allow():
+                    self.metrics_handler.record_rate_limit(source_name)
                     self.logger.warning(
                         f"Rate limit exceeded for {source_name}",
                         extra={"symbol": symbol}
                     )
                     continue
                 
-                # Fetch data
+                fetch_start = self.metrics_handler.record_fetch_attempt(source_name, symbol)
+                
                 self.logger.info(
                     f"Fetching from {source_name}",
                     extra={"symbol": symbol}
@@ -125,52 +137,76 @@ class IngestionService(BaseService):
                 source = self.price_sources[source_name]
                 data = source.fetch_prices(symbol, start, end)
                 
-                # Validate
                 if data and len(data.candles) > 0:
-                    self.metrics.increment(f"fetch_success_{source_name}")
-                    self.metrics_collector.record_data(len(data.candles), source_name)
+                    self.metrics_handler.record_fetch_success(
+                        source_name,
+                        symbol,
+                        len(data.candles),
+                        fetch_start
+                    )
                     self.circuit_breakers[source_name].record_success()
+                    self.metrics_handler.record_circuit_breaker_closed(source_name)
                     return data
                 
             except Exception as e:
                 last_error = e
+                self.metrics_handler.record_fetch_error(source_name, symbol, str(e), fetch_start)
                 self.logger.error(
                     f"Failed to fetch from {source_name}",
                     extra={"symbol": symbol, "error": str(e)}
                 )
                 self.circuit_breakers[source_name].record_failure()
-                self.metrics.increment(f"fetch_error_{source_name}")
-                self.metrics_collector.record_error(f"ingestion_{source_name}")
                 continue
         
-        # All sources failed
         raise Exception(
             f"All sources failed for {symbol}. Last error: {last_error}"
         )
     
     def ingest_price_data(self, data):
-        """Ingest price data with idempotency.
+        """Ingest price data with idempotency and batch optimization.
         
         Args:
             data: PriceData to ingest
         """
+        ingest_start = time.time()
         inserted = 0
         duplicates = 0
+        candles_to_insert = []
         
-        for candle in data.candles:
-            key = self._generate_idempotency_key(
-                candle.symbol,
-                candle.timestamp,
-                candle.source
-            )
-            
-            if self._is_duplicate(key):
+        # Generate all keys first
+        keys_to_check = [
+            self._generate_idempotency_key(c.symbol, c.timestamp, c.source)
+            for c in data.candles
+        ]
+        
+        # Batch check for existing keys
+        existing_keys = set(
+            k[0] for k in self.repo.db.query(PriceRaw.idempotency_key)
+            .filter(PriceRaw.idempotency_key.in_(keys_to_check))
+            .all()
+        )
+        
+        # Filter out duplicates
+        for i, candle in enumerate(data.candles):
+            key = keys_to_check[i]
+            if key in existing_keys:
                 duplicates += 1
                 continue
             
             candle.idempotency_key = key
-            self.repo.insert_price_candle(candle)
-            inserted += 1
+            candles_to_insert.append(candle)
+        
+        # Batch insert all candles at once
+        if candles_to_insert:
+            self.repo.bulk_insert_candles(candles_to_insert)
+            inserted = len(candles_to_insert)
+        
+        self.metrics_handler.record_ingestion(
+            data.symbol,
+            inserted,
+            duplicates,
+            ingest_start
+        )
         
         self.logger.info(
             "Ingestion complete",
@@ -180,10 +216,6 @@ class IngestionService(BaseService):
                 "duplicates": duplicates
             }
         )
-        
-        self.metrics.increment("candles_ingested", inserted)
-        self.metrics.increment("duplicates_detected", duplicates)
-        self.metrics_collector.record_data(inserted, "ingestion")
     
     def ingest_all_symbols(self, symbols: list[str]):
         """Fetch and ingest data for multiple symbols.
@@ -225,6 +257,14 @@ class IngestionService(BaseService):
         
         duration = time.time() - start_time
         
+        self.metrics_handler.record_batch_ingestion(
+            len(symbols),
+            results['success'],
+            results['failed'],
+            results['total_candles'],
+            duration
+        )
+        
         self.logger.info(
             "Batch ingestion complete",
             extra={
@@ -235,10 +275,6 @@ class IngestionService(BaseService):
                 "duration_seconds": duration
             }
         )
-        
-        self.metrics_collector.record_data(results['total_candles'], "batch_ingestion")
-        if results['failed'] > 0:
-            self.metrics_collector.record_error(f"ingestion_batch_{results['failed']}_failed")
         
         return results
     
@@ -263,11 +299,17 @@ class IngestionService(BaseService):
             return 0
     
     def get_source_health(self) -> dict:
-        """Get health status of all sources.
+        """Get health status of all sources with caching.
         
         Returns:
             Dictionary with source health status
         """
+        current_time = time.time()
+        
+        # Return cached result if still valid
+        if (current_time - self._health_cache_time) < self._health_cache_ttl:
+            return self._health_cache
+        
         health = {}
         for source_name, source in self.price_sources.items():
             try:
@@ -282,6 +324,10 @@ class IngestionService(BaseService):
                     'circuit_breaker': 'open' if self.circuit_breakers[source_name].is_open() else 'closed'
                 }
         
+        # Update cache
+        self._health_cache = health
+        self._health_cache_time = current_time
+        
         return health
     
     def health_check(self) -> bool:
@@ -292,7 +338,6 @@ class IngestionService(BaseService):
         """
         try:
             health = self.get_source_health()
-            # At least one source should be healthy
             return any(s['healthy'] for s in health.values())
         except Exception:
             return False
@@ -307,7 +352,7 @@ class IngestionService(BaseService):
         
         Args:
             symbol: Stock symbol
-            timestamp: Candle timestamp
+            timestamp: Candle timestamp (UTC)
             source: Data source
             
         Returns:
@@ -325,7 +370,3 @@ class IngestionService(BaseService):
             True if duplicate exists
         """
         return self.repo.exists_by_idempotency_key(idempotency_key)
-    
-    def _is_indian_stock(self, symbol: str) -> bool:
-        """Check if symbol is an Indian stock."""
-        return symbol.endswith('.NS') or symbol.endswith('.BO')

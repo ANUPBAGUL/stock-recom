@@ -1,0 +1,104 @@
+NEWS SENTIMENT & IMPACT SERVICE - STOCK MATCHING LOGIC
+======================================================
+
+HOW STOCKS ARE MATCHED TO NEWS:
+
+1. INGESTION STAGE (news_service.py + newsapi_adapter.py)
+   - Stock symbol (e.g., 'RELIANCE') is mapped to company name ('Reliance Industries')
+   - NewsAPI is queried with company name
+   - Articles returned are tagged with the stock symbol
+   - Stored in news_raw table with symbol field
+
+2. SENTIMENT ANALYSIS STAGE (news_sentiment_service.py)
+   - Query: SELECT * FROM news_raw WHERE symbol = 'RELIANCE'
+   - Extract sentiment from each article
+   - Score impact of each article
+   - Aggregate metrics (positive/negative/neutral counts, avg sentiment)
+   - Store in news_sentiment table
+
+3. SIGNAL GENERATION STAGE (news_sentiment_service.py)
+   - Get latest sentiment for symbol
+   - Determine direction (BUY/SELL/HOLD) based on avg_sentiment
+   - Calculate signal strength
+   - Store in news_signal table
+
+CURRENT DATABASE STATE:
+- news_raw: 308 articles (raw data from NewsAPI)
+- news_sentiment: 8 records (aggregated sentiment analysis)
+- news_signal: 8 records (trading signals generated)
+
+STOCK MATCHING FLOW:
+Symbol -> Company Name Mapping -> NewsAPI Query -> Articles Tagged -> DB Storage -> SQL Filter -> Analysis
+
+IDENTIFIED ISSUES:
+
+1. INCOMPLETE COMPANY NAME MAPPING
+   Location: services/ingestion/sources/newsapi_adapter.py
+   
+   Current mapping (10 stocks):
+   - RELIANCE, TCS, INFY, WIPRO, HDFC, ICICI, AXIS, MARUTI, BAJAJ-AUTO, LT
+   
+   Missing stocks (from main.py ingestion list):
+   - SBIN (State Bank of India)
+   - BAJAJFINSV (Bajaj Finserv)
+   
+   Impact: If symbol not in mapping, uses symbol as query (may not work)
+
+2. RELEVANCE SCORING BUG
+   Location: services/news_sentiment_extractors_impact.py, line ~40
+   
+   Current code:
+   ```python
+   symbol = article.get('symbol', '').lower()
+   relevance_score = 0.1 if symbol in text else 0.05
+   ```
+   
+   Problem:
+   - article.get('symbol') returns stock symbol (e.g., 'reliance')
+   - Article text contains company name (e.g., 'Reliance Industries')
+   - 'reliance' != 'reliance industries' -> match fails
+   - Most articles get 0.05 instead of 0.1 relevance
+   
+   Impact: 5% reduction in impact score for most articles
+
+3. NO CROSS-SYMBOL FILTERING
+   - NewsAPI may return articles about multiple companies
+   - All articles tagged with queried symbol
+   - No verification that article actually mentions target stock
+   - Example: Query for 'Reliance' might return articles about 'Reliance Jio' or other subsidiaries
+
+IMPACT SCORE BREAKDOWN (0-1 scale):
+- Sentiment Strength: 0-0.4 (based on sentiment score)
+- Source Credibility: 0-0.3 (credible sources: reuters, bloomberg, cnbc, wsj, ft)
+- Recency: 0-0.2 (newer articles score higher)
+- Relevance: 0-0.1 (symbol/company name in text)
+
+RECOMMENDATIONS:
+
+1. Fix Relevance Scoring
+   - Store company_name in article when fetching from NewsAPI
+   - Search for company_name instead of symbol in text
+   
+2. Expand Company Name Mapping
+   - Add SBIN: 'State Bank of India'
+   - Add BAJAJFINSV: 'Bajaj Finserv'
+   - Add any other missing stocks
+   
+3. Add Cross-Symbol Filtering
+   - Verify article mentions target company before tagging
+   - Use fuzzy matching or keyword extraction
+   
+4. Document Sentiment Extraction
+   - SentimentExtractor.extract() implementation not visible
+   - Need to understand how sentiment scores are calculated
+
+VERIFICATION STEPS:
+
+1. Check if 308 articles are correctly tagged with symbols
+   Query: SELECT symbol, COUNT(*) FROM news_raw GROUP BY symbol
+   
+2. Verify sentiment analysis is working
+   Query: SELECT symbol, COUNT(*) FROM news_sentiment GROUP BY symbol
+   
+3. Check signal generation
+   Query: SELECT symbol, direction, COUNT(*) FROM news_signal GROUP BY symbol, direction

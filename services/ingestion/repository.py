@@ -1,14 +1,34 @@
-"""Repository for raw price data."""
+"""Repository for raw price data with complete type hints."""
 
 from sqlalchemy.orm import Session
-from models import PriceRaw
+from sqlalchemy import Column, String, Float, Integer, DateTime
+from sqlalchemy.ext.declarative import declarative_base
 from common.repository import BaseRepository
+from datetime import datetime
+from typing import List, Optional
+
+Base = declarative_base()
+
+class PriceRaw(Base):
+    """Price raw data model."""
+    __tablename__ = 'prices_raw'
+    
+    id = Column(Integer, primary_key=True)
+    symbol = Column(String(20), nullable=False, index=True)
+    timestamp = Column(DateTime, nullable=False, index=True)
+    open = Column(Float, nullable=False)
+    high = Column(Float, nullable=False)
+    low = Column(Float, nullable=False)
+    close = Column(Float, nullable=False)
+    volume = Column(Integer, nullable=False)
+    source = Column(String(50), nullable=False)
+    idempotency_key = Column(String(255), unique=True, nullable=False, index=True)
 
 
 class RawDataRepository(BaseRepository):
     """Repository for raw price data."""
     
-    def __init__(self, db: Session):
+    def __init__(self, db: Session) -> None:
         """Initialize repository.
         
         Args:
@@ -16,7 +36,7 @@ class RawDataRepository(BaseRepository):
         """
         super().__init__(db)
     
-    def insert_price_candle(self, candle):
+    def insert_price_candle(self, candle) -> None:
         """Insert single price candle.
         
         Args:
@@ -37,7 +57,7 @@ class RawDataRepository(BaseRepository):
         self.db.add(price_raw)
         self.db.commit()
     
-    def bulk_insert_candles(self, candles: list):
+    def bulk_insert_candles(self, candles: List) -> None:
         """Bulk insert price candles.
         
         Args:
@@ -74,7 +94,7 @@ class RawDataRepository(BaseRepository):
             PriceRaw.idempotency_key == key
         ).first() is not None
     
-    def get_latest_timestamp(self, symbol: str):
+    def get_latest_timestamp(self, symbol: str) -> Optional[datetime]:
         """Get latest timestamp for symbol.
         
         Args:
@@ -89,7 +109,7 @@ class RawDataRepository(BaseRepository):
         
         return result[0] if result else None
     
-    def get_price_candles(self, symbol: str, limit: int = 100):
+    def get_price_candles(self, symbol: str, limit: int = 100) -> List[PriceRaw]:
         """Get price candles for symbol.
         
         Args:
@@ -103,7 +123,7 @@ class RawDataRepository(BaseRepository):
             PriceRaw.symbol == symbol
         ).order_by(PriceRaw.timestamp.desc()).limit(limit).all()
     
-    def count_price_candles(self, symbol: str = None) -> int:
+    def count_price_candles(self, symbol: Optional[str] = None) -> int:
         """Count price candles.
         
         Args:

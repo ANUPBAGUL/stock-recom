@@ -27,11 +27,12 @@ class NewsRepository(BaseRepository):
             {
                 'id': a.id,
                 'symbol': a.symbol,
+                'company_name': a.company_name,
                 'title': a.title,
                 'description': a.description,
                 'url': a.url,
                 'source': a.source,
-                'published_at': a.published_at.isoformat() if a.published_at else None,
+                'published_at': a.published_at,
                 'sentiment': a.sentiment
             }
             for a in articles

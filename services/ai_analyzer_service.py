@@ -187,6 +187,10 @@ class AIAnalyzerService(BaseService):
         self.anomaly_detector = AnomalyDetector(config)
         self.recommender = Recommender(config)
     
+    def analyze(self, days: int = 7) -> AnalyzerReport | None:
+        """Wrapper for analyze_performance."""
+        return self.analyze_performance(days)
+    
     def analyze_performance(self, days: int = 7) -> AnalyzerReport | None:
         """Analyze system performance and generate report."""
         try:

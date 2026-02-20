@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 import requests
 from common.logging import get_logger
+from services.ingestion.news_cache import NewsCache
 
 logger = get_logger(__name__)
 
@@ -20,6 +21,7 @@ class NewsAPIAdapter:
         self.api_key = config.get('api_key', '')
         self.base_url = config.get('base_url', 'https://newsapi.org/v2')
         self.timeout = config.get('timeout', 10)
+        self.cache = NewsCache(ttl_hours=24)
     
     def fetch_news(self, symbol: str, days: int = 7) -> list[dict]:
         """Fetch news articles for a stock symbol.
@@ -31,6 +33,11 @@ class NewsAPIAdapter:
         Returns:
             List of news articles with title, description, source, url, published_at
         """
+        # Check cache first
+        cached = self.cache.get(symbol)
+        if cached:
+            return cached
+        
         if not self.api_key:
             logger.error("NewsAPI key not configured - cannot fetch real data")
             return []
@@ -43,10 +50,11 @@ class NewsAPIAdapter:
                 'INFY': 'Infosys',
                 'WIPRO': 'Wipro',
                 'HDFC': 'HDFC Bank',
-                'ICICI': 'ICICI Bank',
+                'ICICIBANK': 'ICICI Bank',
                 'AXIS': 'Axis Bank',
                 'MARUTI': 'Maruti Suzuki',
-                'BAJAJ-AUTO': 'Bajaj Auto',
+                'BAJAJFINSV': 'Bajaj Finserv',
+                'SBIN': 'State Bank of India',
                 'LT': 'Larsen & Toubro'
             }
             
@@ -75,6 +83,7 @@ class NewsAPIAdapter:
             for article in data.get('articles', []):
                 articles.append({
                     'symbol': symbol,
+                    'company_name': company_names.get(symbol, symbol),
                     'title': article.get('title', ''),
                     'description': article.get('description', ''),
                     'url': article.get('url', ''),
@@ -83,6 +92,8 @@ class NewsAPIAdapter:
                     'content': article.get('content', '')
                 })
             
+            # Cache the results
+            self.cache.set(symbol, articles)
             logger.info(f"Fetched {len(articles)} articles for {symbol}")
             return articles
             

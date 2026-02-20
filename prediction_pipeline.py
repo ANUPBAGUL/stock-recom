@@ -4,6 +4,10 @@ from datetime import datetime
 from common.logging import get_logger
 from common.market_hours import IST_TIMEZONE
 from services.system_metrics_collector import get_metrics_collector
+from services.breakout_service import BreakoutService
+from services.momentum_service import MomentumService
+from services.volume_anomaly_service import VolumeAnomalyService
+from services.confidence_engine_service import ConfidenceEngine
 import time
 
 logger = get_logger(__name__)
@@ -16,21 +20,32 @@ class PredictionPipeline:
         self.config = config
         self.logger = logger
         self.metrics = get_metrics_collector()
+        
+        # Initialize signal services
+        self.breakout_service = BreakoutService(config.get_signal_config().get('breakout', {}), db)
+        self.momentum_service = MomentumService(config.get_signal_config().get('momentum', {}), db)
+        self.volume_service = VolumeAnomalyService(config.get_signal_config().get('volume', {}), db)
+        self.confidence_engine = ConfidenceEngine(config.get_confidence_engine_config(), db)
     
     def generate_prediction(self, symbol: str) -> dict:
         """Generate prediction for a symbol."""
         start_time = time.time()
         try:
-            # Get signals (mock for now)
-            breakout_signal = self._get_breakout_signal(symbol)
-            momentum_signal = self._get_momentum_signal(symbol)
-            volume_signal = self._get_volume_signal(symbol)
+            # Get signals from all services
+            breakout_signal = self.breakout_service.detect(symbol)
+            momentum_signal = self.momentum_service.detect(symbol)
+            volume_signal = self.volume_service.detect(symbol)
             
-            # Calculate confidence
-            confidence = self._calculate_confidence(
-                breakout_signal,
-                momentum_signal,
-                volume_signal
+            # Extract signal strengths
+            breakout_strength = breakout_signal.strength if breakout_signal else 0.0
+            momentum_strength = momentum_signal.strength if momentum_signal else 0.0
+            volume_strength = volume_signal.strength if volume_signal else 0.0
+            
+            # Calculate confidence using confidence engine
+            confidence = self.confidence_engine.calculate_confidence(
+                breakout=breakout_strength,
+                momentum=momentum_strength,
+                volume=volume_strength
             )
             
             # Make decision
@@ -42,9 +57,21 @@ class PredictionPipeline:
                 'confidence': confidence,
                 'timestamp': datetime.now(IST_TIMEZONE).isoformat(),
                 'signals': {
-                    'breakout': breakout_signal,
-                    'momentum': momentum_signal,
-                    'volume': volume_signal
+                    'breakout': {
+                        'strength': breakout_strength,
+                        'direction': breakout_signal.direction if breakout_signal else None,
+                        'reason': breakout_signal.reason if breakout_signal else None
+                    },
+                    'momentum': {
+                        'strength': momentum_strength,
+                        'direction': momentum_signal.direction if momentum_signal else None,
+                        'reason': momentum_signal.reason if momentum_signal else None
+                    },
+                    'volume': {
+                        'strength': volume_strength,
+                        'direction': volume_signal.direction if volume_signal else None,
+                        'reason': volume_signal.reason if volume_signal else None
+                    }
                 }
             }
             
@@ -84,35 +111,6 @@ class PredictionPipeline:
                     'error': str(e)
                 }
         return predictions
-    
-    def _get_breakout_signal(self, symbol: str) -> float:
-        """Get breakout signal strength (0-1)."""
-        # TODO: Integrate with BreakoutService
-        return 0.5
-    
-    def _get_momentum_signal(self, symbol: str) -> float:
-        """Get momentum signal strength (0-1)."""
-        # TODO: Integrate with MomentumService
-        return 0.5
-    
-    def _get_volume_signal(self, symbol: str) -> float:
-        """Get volume signal strength (0-1)."""
-        # TODO: Integrate with VolumeAnomalyService
-        return 0.5
-    
-    def _calculate_confidence(self, breakout: float, momentum: float, volume: float) -> float:
-        """Calculate overall confidence (0-1)."""
-        weights = {
-            'breakout': 0.40,
-            'momentum': 0.35,
-            'volume': 0.25
-        }
-        confidence = (
-            breakout * weights['breakout'] +
-            momentum * weights['momentum'] +
-            volume * weights['volume']
-        )
-        return min(1.0, max(0.0, confidence))
     
     def _make_decision(self, confidence: float) -> str:
         """Make BUY/SELL/HOLD decision based on confidence."""

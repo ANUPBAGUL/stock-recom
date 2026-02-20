@@ -28,6 +28,10 @@ class RiskManagementService(BaseService):
         self.max_daily_loss = config.get('daily_limits', {}).get('max_daily_loss_pct', 2.0)
         self.portfolio_value = config.get('portfolio_value', 10000)
     
+    def validate_signal(self, prediction: dict) -> RiskValidation:
+        """Wrapper for validate_prediction."""
+        return self.validate_prediction(prediction)
+    
     def validate_prediction(self, prediction: dict) -> RiskValidation:
         """Validate prediction against all risk criteria."""
         try:

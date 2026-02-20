@@ -5,7 +5,7 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 import logging
-from ..config import NoiseFilterConfig
+from .config import NoiseFilterConfig
 from .cache import NoiseFilterCache
 
 

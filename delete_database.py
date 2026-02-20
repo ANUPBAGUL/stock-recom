@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Delete database file."""
+"""Delete the database."""
 
 import os
-import sys
+import time
 
-db_file = 'stock_predictions.db'
+db_path = "stock_predictions.db"
 
-if os.path.exists(db_file):
+if os.path.exists(db_path):
     try:
-        os.remove(db_file)
-        print(f'Deleted: {db_file}')
-    except Exception as e:
-        print(f'Error: {e}')
-        sys.exit(1)
+        os.remove(db_path)
+        print(f"[OK] Deleted {db_path}")
+    except PermissionError:
+        print(f"[ERROR] Database is locked. Close all connections and try again.")
+        time.sleep(1)
+        try:
+            os.remove(db_path)
+            print(f"[OK] Deleted {db_path}")
+        except:
+            print(f"[ERROR] Could not delete {db_path}")
 else:
-    print(f'{db_file} does not exist')
+    print(f"[INFO] {db_path} not found")

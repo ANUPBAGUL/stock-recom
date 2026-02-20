@@ -1,0 +1,145 @@
+DATABASE DATA COLLECTION STATUS REPORT
+================================================================================
+
+INSPECTION DATE: 2026-02-20
+DATABASE: SQLite (stock_predictions.db)
+
+================================================================================
+DATABASE STRUCTURE
+================================================================================
+
+✅ Database Connection: WORKING
+✅ Tables Created: 11 tables
+
+Tables:
+  1. prices_raw          - Raw price data from market sources
+  2. signals             - Generated trading signals
+  3. predictions         - AI predictions
+  4. news_raw            - Raw news articles
+  5. news_sentiment      - Sentiment analysis results
+  6. news_signal         - News-based signals
+  7. market_regime       - Market regime detection
+  8. filtered_moves      - Noise-filtered price moves
+  9. signal_performance  - Signal performance metrics
+  10. signal_weights     - Learning engine weights
+  11. failed_jobs        - Failed ingestion jobs
+
+================================================================================
+DATA COLLECTION STATUS
+================================================================================
+
+Current Status: ⚠️  NO DATA COLLECTED YET
+
+Breakdown:
+  • prices_raw:          0 records  [EMPTY]
+  • signals:             0 records  [EMPTY]
+  • predictions:         0 records  [EMPTY]
+  • news_raw:            0 records  [EMPTY]
+  • news_sentiment:      0 records  [EMPTY]
+  • news_signal:         0 records  [EMPTY]
+  • market_regime:       0 records  [EMPTY]
+  • filtered_moves:      0 records  [EMPTY]
+  • signal_performance:  0 records  [EMPTY]
+  • signal_weights:      0 records  [EMPTY]
+  • failed_jobs:         0 records  [EMPTY]
+
+Total Records: 0
+
+================================================================================
+WHAT THIS MEANS
+================================================================================
+
+✅ DATABASE IS READY:
+   - All tables are properly created
+   - Database connection is working
+   - Schema is correct
+
+⚠️  DATA COLLECTION NOT STARTED:
+   - No price data has been ingested
+   - No signals have been generated
+   - No predictions have been made
+   - No news data has been collected
+
+================================================================================
+NEXT STEPS TO START DATA COLLECTION
+================================================================================
+
+1. START THE INGESTION SERVICE:
+   python start_indian_market.py
+   
+   OR
+   
+   python -m uvicorn main:app --host 127.0.0.1 --port 8001
+
+2. TRIGGER MANUAL DATA INGESTION:
+   python trigger_ingestion.py
+
+3. VERIFY DATA IS BEING COLLECTED:
+   python inspect_database.py
+
+4. MONITOR INGESTION PROGRESS:
+   - Check logs for ingestion status
+   - Run inspect_database.py periodically
+   - Monitor during market hours (09:15 - 15:30 IST)
+
+================================================================================
+EXPECTED DATA FLOW
+================================================================================
+
+Market Hours (09:15 - 15:30 IST):
+  1. Ingestion Service fetches price data from NSE/BSE
+  2. Data stored in prices_raw table
+  3. Signal services generate signals
+  4. Signals stored in signals table
+  5. Confidence engine creates predictions
+  6. Predictions stored in predictions table
+  7. News service fetches news articles
+  8. News sentiment analysis performed
+  9. Performance tracking records outcomes
+
+Off-Market Hours:
+  - Learning engine optimizes weights
+  - Performance metrics calculated
+  - Reports generated
+
+================================================================================
+CONFIGURATION CHECK
+================================================================================
+
+✅ Database URL: sqlite:///./stock_predictions.db
+✅ Market Hours: 09:15 - 15:30 IST
+✅ Ingestion Enabled: YES
+✅ News Collection: YES
+✅ Signal Generation: YES
+
+================================================================================
+RECOMMENDATIONS
+================================================================================
+
+1. START THE SYSTEM:
+   - Run the main application server
+   - Ingestion will start automatically during market hours
+
+2. MONITOR COLLECTION:
+   - Run inspect_database.py to check progress
+   - Look for records in prices_raw table first
+   - Then check signals, predictions, and news tables
+
+3. TROUBLESHOOTING:
+   - If no data after market hours, check logs
+   - Verify API keys in .env file
+   - Check network connectivity
+   - Verify market hours configuration
+
+================================================================================
+SUMMARY
+================================================================================
+
+Database Status:     ✅ READY
+Data Collection:    ⚠️  NOT STARTED
+System Status:       ✅ READY TO COLLECT DATA
+
+The system is fully configured and ready to start collecting data.
+Start the ingestion service to begin data collection.
+
+================================================================================
